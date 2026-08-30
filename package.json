@@ -12,7 +12,8 @@
   "dependencies": {
     "cors": "^2.8.5",
     "express": "^5.1.0",
-    "sacn": "^4.6.2"
+    "sacn": "^4.6.2",
+    "xlsx": "^0.18.5"
   },
   "description": "PARALELO — controlo de iluminação sACN"
 }

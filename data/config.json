@@ -6,17 +6,1023 @@
   },
   "pages": [
     {
-      "id": "page-geral",
-      "name": "Geral",
-      "exclusive": false,
+      "id": "0af16a33-bbe6-42df-96ea-4fe20bb76801",
+      "name": "GERAL",
+      "exclusive": true,
       "order": 0,
       "scenes": [
-        { "id": "scene-show", "name": "Show", "order": 0, "preserveOthers": false, "channels": {} },
-        { "id": "scene-night", "name": "Night", "order": 1, "preserveOthers": false, "channels": {} },
-        { "id": "scene-day", "name": "Day", "order": 2, "preserveOthers": false, "channels": {} },
-        { "id": "scene-rehearsal", "name": "Rehearsal", "order": 3, "preserveOthers": false, "channels": {} },
-        { "id": "scene-servico", "name": "Serviço", "order": 4, "preserveOthers": false, "channels": {} }
+        {
+          "id": "f6bf1523-3e98-40f2-908e-5f224865f67f",
+          "name": "Show",
+          "order": 0,
+          "preserveOthers": false,
+          "dimmable": false,
+          "channels": {
+            "1": {
+              "276": 51
+            },
+            "9": {
+              "38": 255,
+              "108": 0
+            },
+            "10": {
+              "38": 127,
+              "39": 0,
+              "40": 0,
+              "41": 127,
+              "42": 0,
+              "43": 133,
+              "44": 0,
+              "46": 0,
+              "47": 0,
+              "48": 127,
+              "49": 0,
+              "54": 0,
+              "60": 0,
+              "201": 255,
+              "202": 255,
+              "203": 255,
+              "204": 255,
+              "205": 255,
+              "206": 33,
+              "208": 31,
+              "209": 31,
+              "210": 31,
+              "211": 31,
+              "212": 31,
+              "213": 31,
+              "214": 31,
+              "215": 31,
+              "216": 31,
+              "217": 31,
+              "218": 31,
+              "219": 31,
+              "220": 31,
+              "221": 31,
+              "222": 31,
+              "223": 31,
+              "224": 5,
+              "225": 255,
+              "227": 0,
+              "228": 28,
+              "229": 31,
+              "230": 31,
+              "371": 255,
+              "401": 0,
+              "402": 0,
+              "403": 0,
+              "413": 0,
+              "440": 204,
+              "441": 127,
+              "442": 77
+            }
+          }
+        },
+        {
+          "id": "41738bcb-d70c-4fea-8103-22e0683a4b03",
+          "name": "Night",
+          "order": 1,
+          "preserveOthers": false,
+          "dimmable": false,
+          "channels": {}
+        },
+        {
+          "id": "53632b88-172f-4117-9b6b-e1af8a73520d",
+          "name": "Day",
+          "order": 2,
+          "preserveOthers": false,
+          "dimmable": false,
+          "channels": {
+            "1": {
+              "276": 0
+            },
+            "9": {
+              "38": 255,
+              "108": 0
+            },
+            "10": {
+              "38": 0,
+              "39": 0,
+              "40": 0,
+              "41": 0,
+              "42": 255,
+              "43": 0,
+              "44": 0,
+              "46": 0,
+              "47": 255,
+              "48": 0,
+              "49": 255,
+              "54": 255,
+              "60": 0,
+              "201": 0,
+              "202": 0,
+              "203": 0,
+              "204": 0,
+              "205": 0,
+              "206": 0,
+              "208": 0,
+              "209": 0,
+              "210": 0,
+              "211": 0,
+              "212": 0,
+              "213": 0,
+              "214": 0,
+              "215": 0,
+              "216": 0,
+              "217": 0,
+              "218": 0,
+              "219": 0,
+              "220": 0,
+              "221": 0,
+              "222": 0,
+              "223": 0,
+              "224": 0,
+              "225": 0,
+              "227": 0,
+              "228": 0,
+              "229": 0,
+              "230": 0,
+              "371": 255,
+              "401": 255,
+              "402": 255,
+              "403": 255,
+              "411": 255,
+              "413": 255,
+              "440": 0,
+              "441": 0,
+              "442": 0
+            }
+          }
+        },
+        {
+          "id": "8547733c-a8d0-4eee-84bc-9be5b54434db",
+          "name": "Rehearsal",
+          "order": 3,
+          "preserveOthers": false,
+          "dimmable": false,
+          "channels": {}
+        },
+        {
+          "id": "f49ddd6c-5c8f-47ce-9cff-e3d85c7b3f4d",
+          "name": "Serviço",
+          "order": 4,
+          "preserveOthers": false,
+          "dimmable": false,
+          "channels": {}
+        },
+        {
+          "id": "1aace35a-91d7-47bb-bbf0-08408561cba2",
+          "name": "TESTE",
+          "order": 5,
+          "preserveOthers": false,
+          "dimmable": false,
+          "channels": {
+            "10": {
+              "1": 194,
+              "5": 158,
+              "10": 92
+            }
+          }
+        }
+      ]
+    },
+    {
+      "id": "6119eb35-bba3-4219-bd86-0e5faf032a4d",
+      "name": "REGIES",
+      "exclusive": false,
+      "order": 1,
+      "scenes": [
+        {
+          "id": "bc0baf13-8a66-49e4-9138-c325bc63d20c",
+          "name": "VÍDEO",
+          "order": 0,
+          "preserveOthers": true,
+          "dimmable": true,
+          "channels": {
+            "1": {
+              "1": 110,
+              "2": 189
+            }
+          }
+        },
+        {
+          "id": "44130c55-300a-4204-aceb-e3fabc048a0d",
+          "name": "SOM",
+          "order": 1,
+          "preserveOthers": true,
+          "dimmable": true,
+          "channels": {
+            "3": {
+              "1": 122,
+              "2": 173
+            }
+          }
+        }
       ]
     }
-  ]
+  ],
+  "patch": {
+    "1": {
+      "276": {
+        "space": "Corredor Esq",
+        "device": "LED azul esacdaria ESQ"
+      }
+    },
+    "2": {
+      "88": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "89": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "90": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "91": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "92": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "93": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "94": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "95": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "96": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "97": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "98": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 1"
+      },
+      "99": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "100": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "101": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "102": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "103": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "104": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "105": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "106": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "107": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "108": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "109": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 2"
+      },
+      "110": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "111": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "112": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "113": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "114": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "115": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "116": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "117": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "118": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "119": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "120": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 3"
+      },
+      "121": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "122": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "123": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "124": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "125": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "126": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "127": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "128": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "129": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "130": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "131": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 4"
+      },
+      "132": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "133": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "134": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "135": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "136": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "137": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "138": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "139": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "140": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "141": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "142": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 5"
+      },
+      "143": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "144": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "145": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "146": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "147": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "148": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "149": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "150": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "151": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "152": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "153": {
+        "space": "GDS Fixtures",
+        "device": "Canopy 6"
+      },
+      "154": {
+        "space": "GDS Fixtures",
+        "device": "VARA 1"
+      },
+      "155": {
+        "space": "GDS Fixtures",
+        "device": "VARA 1"
+      },
+      "156": {
+        "space": "GDS Fixtures",
+        "device": "VARA 1"
+      },
+      "157": {
+        "space": "GDS Fixtures",
+        "device": "VARA 1"
+      },
+      "158": {
+        "space": "GDS Fixtures",
+        "device": "VARA 1"
+      },
+      "159": {
+        "space": "GDS Fixtures",
+        "device": "VARA 1"
+      },
+      "160": {
+        "space": "GDS Fixtures",
+        "device": "VARA 1"
+      },
+      "161": {
+        "space": "GDS Fixtures",
+        "device": "VIDRO FBR"
+      },
+      "162": {
+        "space": "GDS Fixtures",
+        "device": "VIDRO FBR"
+      },
+      "163": {
+        "space": "GDS Fixtures",
+        "device": "VIDRO FBR"
+      },
+      "164": {
+        "space": "GDS Fixtures",
+        "device": "VIDRO FBR"
+      },
+      "165": {
+        "space": "GDS Fixtures",
+        "device": "VIDRO FBR"
+      },
+      "166": {
+        "space": "GDS Fixtures",
+        "device": "VIDRO FBR"
+      },
+      "167": {
+        "space": "GDS Fixtures",
+        "device": "VIDRO FBR"
+      },
+      "168": {
+        "space": "GDS Fixtures",
+        "device": "VIDRO FBR"
+      },
+      "169": {
+        "space": "GDS Fixtures",
+        "device": "VIDRO FBR"
+      }
+    },
+    "3": {
+      "1": {
+        "space": "GDS Fixtures",
+        "device": "gds sala 1 1a ponte"
+      },
+      "2": {
+        "space": "GDS Fixtures",
+        "device": "gds sala 2 1a ponte"
+      },
+      "3": {
+        "space": "GDS Fixtures",
+        "device": "gds sala 3 2a ponte"
+      },
+      "4": {
+        "space": "GDS Fixtures",
+        "device": "gds sala 4 4a ponte"
+      },
+      "5": {
+        "space": "GDS Fixtures",
+        "device": "gds sala 5 4a ponte"
+      },
+      "6": {
+        "space": "GDS Fixtures",
+        "device": "gds sala 6 4a ponte"
+      },
+      "7": {
+        "space": "GDS Fixtures",
+        "device": "gds sala 7 4a ponte"
+      },
+      "8": {
+        "space": "GDS Fixtures",
+        "device": "gds sala 8 4a ponte"
+      },
+      "9": {
+        "space": "GDS Fixtures",
+        "device": "gds sala 9 4a ponte"
+      }
+    },
+    "9": {
+      "6": {
+        "space": "Plateia",
+        "device": "WLZ W-7J (Under Balcony)"
+      },
+      "22": {
+        "space": "Camarote Presidencial",
+        "device": "WLZ W-7F"
+      },
+      "23": {
+        "space": "Camarote Presidencial",
+        "device": "WLZ W-7F"
+      },
+      "24": {
+        "space": "Camarote 1",
+        "device": "House - 7G"
+      },
+      "25": {
+        "space": "Camarote 2",
+        "device": "House - 7H"
+      },
+      "26": {
+        "space": "Sala TV Dir",
+        "device": "WLZ W-16"
+      },
+      "27": {
+        "space": "Antecâmara lateral",
+        "device": "WLZ W-7B"
+      },
+      "28": {
+        "space": "PISO 0",
+        "device": "WLZ W-7B"
+      },
+      "38": {
+        "space": "Saída de emergência Plateia Esq P0",
+        "device": "WLZ W-5"
+      },
+      "54": {
+        "space": "Balcão",
+        "device": "House - 7E"
+      },
+      "56": {
+        "space": "Acesso Balcão Dir",
+        "device": "WLZ W-20"
+      },
+      "106": {
+        "space": "Plateia",
+        "device": "House Row 1"
+      },
+      "107": {
+        "space": "Plateia",
+        "device": "House Row 2"
+      },
+      "108": {
+        "space": "Caixa de Iluminação Cénica Dir",
+        "device": "Noite Palco"
+      },
+      "122": {
+        "space": "Plateia",
+        "device": "House Row 3"
+      },
+      "123": {
+        "space": "Plateia",
+        "device": "House Row 4"
+      },
+      "138": {
+        "space": "Plateia",
+        "device": "House Row 5"
+      },
+      "139": {
+        "space": "Plateia",
+        "device": "House Row 6"
+      },
+      "154": {
+        "space": "Plateia",
+        "device": "House Row 7"
+      },
+      "405": {
+        "space": "Corredor Acesso FT e P Dir",
+        "device": "WLZ W-24"
+      },
+      "406": {
+        "space": "Corredor Acesso FT e P Esq",
+        "device": "WLZ W-23"
+      },
+      "501": {
+        "space": "Plateia",
+        "device": "Row Ends"
+      },
+      "502": {
+        "space": "Plateia",
+        "device": "Row Ends"
+      },
+      "503": {
+        "space": "Plateia",
+        "device": "Row Ends"
+      },
+      "504": {
+        "space": "Plateia",
+        "device": "Row Ends"
+      },
+      "505": {
+        "space": "Plateia",
+        "device": "Row Ends"
+      },
+      "506": {
+        "space": "Plateia",
+        "device": "Row Ends"
+      },
+      "507": {
+        "space": "Balcão",
+        "device": "Row Ends piso1"
+      },
+      "508": {
+        "space": "Balcão",
+        "device": "Row Ends piso1"
+      },
+      "509": {
+        "space": "Balcão",
+        "device": "Row Ends piso1"
+      },
+      "510": {
+        "space": "Balcão",
+        "device": "Row Ends piso1"
+      },
+      "511": {
+        "space": "Balcão",
+        "device": "Row Ends piso1"
+      },
+      "512": {
+        "space": "Balcão",
+        "device": "Row Ends piso1"
+      }
+    },
+    "10": {
+      "5": {
+        "space": "Teste de etiqueta",
+        "device": ""
+      },
+      "6": {
+        "space": "Acesso Caixa de Iluminação Cénica Dir",
+        "device": "WLZ W-29"
+      },
+      "17": {
+        "space": "Acesso Caixa de Iluminação Cénica Esq",
+        "device": "WLZ W-28"
+      },
+      "38": {
+        "space": "Tradução",
+        "device": "WLZ W-20A"
+      },
+      "39": {
+        "space": "Tradução",
+        "device": "WLZ W-20B"
+      },
+      "40": {
+        "space": "Broadcast",
+        "device": "WLZ W-20C"
+      },
+      "41": {
+        "space": "Broadcast",
+        "device": "WLZ W-20D"
+      },
+      "42": {
+        "space": "Régie de Luz",
+        "device": "WLZ W-20E"
+      },
+      "43": {
+        "space": "Régie de Luz",
+        "device": "WLZ W-20F"
+      },
+      "44": {
+        "space": "Cabine Projeção",
+        "device": "WLZ W-20H"
+      },
+      "46": {
+        "space": "Régie Video",
+        "device": "WLZ W-20J"
+      },
+      "47": {
+        "space": "Régie Video",
+        "device": "WLZ W-20K"
+      },
+      "48": {
+        "space": "Régie Som",
+        "device": "WLZ W-20M"
+      },
+      "49": {
+        "space": "Régie Som",
+        "device": "WLZ W-20N"
+      },
+      "54": {
+        "space": "Escadas de acesso Palco Dir P0",
+        "device": "WLZ W-6"
+      },
+      "55": {
+        "space": "Acesso Plateia Baixo",
+        "device": "WLZ W-8A"
+      },
+      "56": {
+        "space": "Acesso plateia frente",
+        "device": "WLZ W-8B"
+      },
+      "59": {
+        "space": "Entre Portas",
+        "device": "WLZ W-8D"
+      },
+      "60": {
+        "space": "PISO 0",
+        "device": "WLZ W-8E"
+      },
+      "61": {
+        "space": "Escadas de acesso Balcão Esq P0",
+        "device": "WLZ W-8F"
+      },
+      "62": {
+        "space": "Acesso Bacão Esq",
+        "device": "WLZ W-8G"
+      },
+      "63": {
+        "space": "Acesso Bacão Esq",
+        "device": "WLZ W-8H"
+      },
+      "201": {
+        "space": "Subpalco",
+        "device": "WLZ B-10"
+      },
+      "202": {
+        "space": "Subpalco",
+        "device": "WLZ B-10"
+      },
+      "203": {
+        "space": "Subpalco",
+        "device": "WLZ B-10"
+      },
+      "204": {
+        "space": "Subpalco",
+        "device": "WLZ B-10"
+      },
+      "205": {
+        "space": "Subpalco",
+        "device": "WLZ B-10"
+      },
+      "206": {
+        "space": "Coxia Dir",
+        "device": "Coxia Dr B"
+      },
+      "207": {
+        "space": "Palco",
+        "device": "WLZ B-1"
+      },
+      "208": {
+        "space": "Caixa de Iluminação Cénica Dir",
+        "device": "WLZ B-29A"
+      },
+      "209": {
+        "space": "Corredor Dir",
+        "device": "WLZ B-22"
+      },
+      "210": {
+        "space": "Corredor Dir",
+        "device": "WLZ B-22A"
+      },
+      "211": {
+        "space": "Corredor Acesso FT e P Dir",
+        "device": "WLZ B-24"
+      },
+      "212": {
+        "space": "Corredor Acesso FT e P Dir",
+        "device": "WLZ B-24A"
+      },
+      "213": {
+        "space": "Ponte 1",
+        "device": "WLZ B-24A"
+      },
+      "214": {
+        "space": "Ponte 1",
+        "device": "WLZ B-24A"
+      },
+      "215": {
+        "space": "Ponte 2",
+        "device": "WLZ B-24B"
+      },
+      "216": {
+        "space": "Ponte 2",
+        "device": "WLZ B-24B"
+      },
+      "217": {
+        "space": "Pontes 3e4",
+        "device": "WLZ B-24C"
+      },
+      "218": {
+        "space": "Pontes 3e4",
+        "device": "WLZ B-24C"
+      },
+      "219": {
+        "space": "FT1",
+        "device": "WLZ B-23A"
+      },
+      "220": {
+        "space": "FT1",
+        "device": "WLZ B-23A"
+      },
+      "221": {
+        "space": "FT2",
+        "device": "WLZ B-23B"
+      },
+      "222": {
+        "space": "FT2",
+        "device": "WLZ B-23B"
+      },
+      "223": {
+        "space": "Corredor Acesso FT e P Esq",
+        "device": "WLZ B-23C"
+      },
+      "224": {
+        "space": "Corredor Acesso FT e P Esq",
+        "device": "WLZ B-23"
+      },
+      "225": {
+        "space": "Subpalco",
+        "device": "WLZ B-10"
+      },
+      "227": {
+        "space": "Entre Portas",
+        "device": "WLZ B-8D"
+      },
+      "228": {
+        "space": "Escada Serviço Palco Esq P0",
+        "device": "WLZ B-2"
+      },
+      "229": {
+        "space": "Corredor Esq",
+        "device": "WLZ B-21A"
+      },
+      "230": {
+        "space": "Corredor Esq",
+        "device": "WLZ B-21"
+      },
+      "371": {
+        "space": "Saída de emergência Plateia Esq P0",
+        "device": "WLZ W-5"
+      },
+      "401": {
+        "space": "Subpalco",
+        "device": "WLZ W-10"
+      },
+      "402": {
+        "space": "Coxia Dir",
+        "device": "Coxia Dr"
+      },
+      "403": {
+        "space": "Escada Serviço Palco Esq P0",
+        "device": "WLZ W-2"
+      },
+      "404": {
+        "space": "Corredor Esq P1",
+        "device": "WLZ W-32"
+      },
+      "406": {
+        "space": "Corredor Acesso FT e P Dir",
+        "device": "WLZ W-24"
+      },
+      "408": {
+        "space": "Sala Dimmer's 2",
+        "device": "WLZ W-19"
+      },
+      "411": {
+        "space": "Monta Carga Pianos",
+        "device": "WLZ W-27"
+      },
+      "412": {
+        "space": "Fosso Elevadores",
+        "device": "WLZ W-13"
+      },
+      "413": {
+        "space": "Corredor Dir",
+        "device": "WLZ W-22"
+      },
+      "414": {
+        "space": "Ponte 1",
+        "device": "WLZ W-24A"
+      },
+      "415": {
+        "space": "Ponte 2\nPontes 3e4",
+        "device": "WLZ W-24B"
+      },
+      "416": {
+        "space": "Pontes 3e4",
+        "device": "WLZ W-24C"
+      },
+      "420": {
+        "space": "FT2",
+        "device": "WLZ W-23B"
+      },
+      "421": {
+        "space": "FT1",
+        "device": "WLZ W-23A"
+      },
+      "422": {
+        "space": "Fosso Orquestra",
+        "device": "WLZ W-12"
+      },
+      "423": {
+        "space": "Sala Dimmer's 1",
+        "device": "WLZ W-91"
+      },
+      "424": {
+        "space": "Arrumos dos Instrumentos",
+        "device": "WLZ W-99"
+      },
+      "425": {
+        "space": "Sub Plateia",
+        "device": "WLZ W-14"
+      },
+      "440": {
+        "space": "Régie de Video",
+        "device": "W-20L"
+      },
+      "441": {
+        "space": "Régie Som",
+        "device": "W-20O"
+      },
+      "442": {
+        "space": "Régie de Luz",
+        "device": "W-20G"
+      }
+    }
+  }
 }

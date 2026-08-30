@@ -56,14 +56,26 @@
             <input id="device-priority" type="number" min="1" max="200" />
           </label>
           <label class="field">
-            <span>Interface (IP)</span>
-            <input id="device-iface" type="text" placeholder="192.168.20.210" />
+            <span>Interface de rede</span>
+            <div class="iface-row">
+              <select id="device-iface"></select>
+              <button id="device-iface-refresh" type="button" class="icon-btn btn--iconsm" title="Actualizar lista de interfaces">⟳</button>
+            </div>
           </label>
           <label class="field">
             <span>Nome da fonte</span>
             <input id="device-sourcename" type="text" maxlength="63" />
           </label>
           <button id="device-save" class="btn btn--accent">Guardar dispositivo</button>
+        </section>
+
+        <section class="panel">
+          <h3 class="panel-title">Cópia de segurança</h3>
+          <p class="panel-hint">Descarrega um .xlsx com uma folha por página (uma coluna por cenário), mais "Cenários" e "Canais" — edita em qualquer folha de cálculo e volta a carregar quando quiseres.</p>
+          <a id="backup-download" href="/api/backup/download" class="btn btn--ghost">Descarregar backup (.xlsx)</a>
+          <label class="btn btn--ghost btn--filelabel" for="backup-restore-file">Restaurar de um backup…</label>
+          <input id="backup-restore-file" type="file" accept=".xlsx" hidden />
+          <p id="backup-restore-result" class="import-result hidden"></p>
         </section>
 
         <section class="panel">
@@ -102,6 +114,16 @@
         <input id="scene-preserve" type="checkbox" />
         <span>Preservar canais não configurados (ler o universo antes de actuar)</span>
       </label>
+      <label class="switch">
+        <input id="scene-dimmable" type="checkbox" />
+        <span>Permitir fader (premir e segurar &gt;1s revela um fader proporcional)</span>
+      </label>
+
+      <div class="capture-toolbar">
+        <button id="scene-capture" class="btn btn--ghost">Capturar ao vivo (todos os universos)</button>
+        <input id="scene-capture-extra" type="number" min="1" max="63999" placeholder="+ universo" class="capture-extra-input" />
+      </div>
+      <div id="scene-capture-panel"></div>
 
       <div id="universe-blocks" class="universe-blocks"></div>
       <button id="universe-add" class="btn btn--ghost">+ Universo</button>

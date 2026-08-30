@@ -1,9 +1,80 @@
 // PARALELO — vista Config: dispositivo, páginas, cenários, editor de canais.
 
 let draft = null; // cenário em edição no modal
-let captureResults = {}; // universe -> {channel:value} devolvido pelo servidor
 
 function deepClone(obj) { return JSON.parse(JSON.stringify(obj)); }
+
+// -------------------------------------------------- Identificar / Solo
+
+// Fábrica genérica para os dois botões de teste ao vivo (👁 identificar,
+// S solo): mesma mecânica de toggle + endpoint, só muda o estilo e o texto.
+function makeLiveTestControl({ endpoint, cssClass, activeClass, label, title }) {
+  const active = new Set(); // "universe:channel"
+
+  async function toggle(universe, channel, btn) {
+    const key = `${universe}:${channel}`;
+    const isActive = active.has(key);
+    try {
+      await api.post(`${endpoint}/${universe}/${channel}`, { active: !isActive });
+      if (isActive) active.delete(key); else active.add(key);
+      if (btn) btn.classList.toggle(activeClass, !isActive);
+    } catch (e) { /* ignore */ }
+  }
+
+  async function stopAll() {
+    const keys = [...active];
+    active.clear();
+    await Promise.all(keys.map((key) => {
+      const [u, ch] = key.split(':');
+      return api.post(`${endpoint}/${u}/${ch}`, { active: false }).catch(() => {});
+    }));
+  }
+
+  function buildButton(universe, channel) {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = cssClass;
+    btn.title = title;
+    btn.textContent = label;
+    if (active.has(`${universe}:${channel}`)) btn.classList.add(activeClass);
+    btn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      toggle(universe, channel, btn);
+    });
+    return btn;
+  }
+
+  return { buildButton, stopAll };
+}
+
+const identifyControl = makeLiveTestControl({
+  endpoint: '/api/identify',
+  cssClass: 'eye-btn',
+  activeClass: 'blinking',
+  label: '👁',
+  title: 'Identificar (piscar este canal)',
+});
+
+const soloControl = makeLiveTestControl({
+  endpoint: '/api/solo',
+  cssClass: 'solo-btn',
+  activeClass: 'soloing',
+  label: 'S',
+  title: 'Solo (isola este canal, apaga o resto do universo)',
+});
+
+function buildIdentifyButton(universe, channel) { return identifyControl.buildButton(universe, channel); }
+function buildSoloButton(universe, channel) { return soloControl.buildButton(universe, channel); }
+
+async function stopAllLiveTests() {
+  await Promise.all([identifyControl.stopAll(), soloControl.stopAll()]);
+}
+
+function patchLabel(universeKey, chKey) {
+  const entry = state.config.patch?.[universeKey]?.[chKey];
+  if (!entry) return '';
+  return [entry.space, entry.device].filter(Boolean).join(' · ');
+}
 
 function getConfigPage() {
   if (!state.config) return null;
@@ -26,9 +97,46 @@ function renderConfig() {
 function renderDevicePanel() {
   const d = state.config.device;
   document.getElementById('device-priority').value = d.priority;
-  document.getElementById('device-iface').value = d.iface;
   document.getElementById('device-sourcename').value = d.sourceName;
+  populateIfaceSelect(d.iface);
 }
+
+async function populateIfaceSelect(selected) {
+  const select = document.getElementById('device-iface');
+  let interfaces = [];
+  try {
+    const res = await api.get('/api/network-interfaces');
+    interfaces = res.interfaces;
+  } catch (e) { /* mantém a lista anterior em caso de falha */ }
+
+  select.innerHTML = '';
+
+  // A interface guardada pode já não existir nesta máquina (ex: configurada
+  // noutro computador) — mostra-a sempre para não perder o valor gravado.
+  if (selected && !interfaces.some((i) => i.address === selected)) {
+    const opt = document.createElement('option');
+    opt.value = selected;
+    opt.textContent = `(guardado) ${selected}`;
+    select.appendChild(opt);
+  }
+
+  interfaces.forEach((i) => {
+    const opt = document.createElement('option');
+    opt.value = i.address;
+    opt.textContent = `${i.name} — ${i.address}`;
+    select.appendChild(opt);
+  });
+
+  if (!select.options.length) {
+    select.innerHTML = '<option value="">Nenhuma interface de rede encontrada</option>';
+  }
+
+  select.value = selected || '';
+}
+
+document.getElementById('device-iface-refresh').addEventListener('click', () => {
+  populateIfaceSelect(document.getElementById('device-iface').value);
+});
 
 function renderPageList() {
   const ul = document.getElementById('page-list');
@@ -66,7 +174,7 @@ function renderPageEditor() {
     const card = document.createElement('div');
     card.className = 'scene-card';
     card.innerHTML = `<h4>${escapeHtml(scene.name)}</h4>` +
-      `<div class="meta">${universes} universo(s) · ${channels} canal(is)${scene.preserveOthers ? ' · preserva' : ''}</div>`;
+      `<div class="meta">${universes} universo(s) · ${channels} canal(is)${scene.preserveOthers ? ' · preserva' : ''}${scene.dimmable ? ' · fader' : ''}</div>`;
     card.addEventListener('click', () => openSceneModal(scene));
     list.appendChild(card);
   });
@@ -82,6 +190,43 @@ document.getElementById('device-save').addEventListener('click', async () => {
   });
   await loadConfig();
   renderConfig();
+});
+
+// -------------------------------------------------------- Cópia de segurança
+
+document.getElementById('backup-restore-file').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  e.target.value = ''; // permite voltar a escolher o mesmo ficheiro depois
+  if (!file) return;
+
+  const proceed = confirm(
+    `Isto substitui TODA a configuração actual (páginas, cenários, canais, dispositivo) pelo conteúdo de "${file.name}". A configuração actual fica guardada como salvaguarda no servidor antes de ser substituída. Continuar?`
+  );
+  if (!proceed) return;
+
+  const resultEl = document.getElementById('backup-restore-result');
+  resultEl.classList.add('hidden');
+
+  try {
+    const base64 = await new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result.split(',')[1]);
+      reader.onerror = () => reject(reader.error || new Error('Falha a ler o ficheiro'));
+      reader.readAsDataURL(file);
+    });
+
+    const res = await api.post('/api/backup/restore', { data: base64 });
+    await loadConfig();
+    state.configPageId = null;
+    renderConfig();
+    let text = `Restaurado: ${res.pages} página(s), ${res.scenes} cenário(s), ${res.channels} valor(es) de canal.`;
+    if (res.missingSheets?.length) text += ` Sem folha correspondente (sem valores): ${res.missingSheets.join(', ')}.`;
+    resultEl.textContent = text;
+  } catch (err) {
+    resultEl.textContent = 'Erro ao restaurar: ' + err.message;
+  } finally {
+    resultEl.classList.remove('hidden');
+  }
 });
 
 // ------------------------------------------------------------------ Páginas
@@ -135,9 +280,11 @@ document.getElementById('scene-add').addEventListener('click', async () => {
 
 function openSceneModal(scene) {
   draft = deepClone(scene);
-  captureResults = {};
   document.getElementById('scene-name').value = draft.name;
   document.getElementById('scene-preserve').checked = !!draft.preserveOthers;
+  document.getElementById('scene-dimmable').checked = !!draft.dimmable;
+  document.getElementById('scene-capture-panel').innerHTML = '';
+  document.getElementById('scene-capture-extra').value = '';
   renderUniverseBlocks();
   document.getElementById('scene-modal').classList.remove('hidden');
 }
@@ -145,6 +292,7 @@ function openSceneModal(scene) {
 function closeSceneModal() {
   draft = null;
   document.getElementById('scene-modal').classList.add('hidden');
+  stopAllLiveTests(); // não deixar canais a piscar ou em solo depois de sair do editor
 }
 
 document.getElementById('scene-modal-close').addEventListener('click', closeSceneModal);
@@ -171,6 +319,7 @@ document.getElementById('scene-save').addEventListener('click', async () => {
   await api.put(`/api/scenes/${draft.id}`, {
     name: document.getElementById('scene-name').value.trim() || 'Cenário',
     preserveOthers: document.getElementById('scene-preserve').checked,
+    dimmable: document.getElementById('scene-dimmable').checked,
     channels: draft.channels,
   });
   closeSceneModal();
@@ -196,16 +345,8 @@ function renderUniverseBlocks() {
       `<span class="u-label">Universo</span>` +
       `<input type="number" class="u-number" min="1" max="63999" value="${universeKey}" data-universe-old="${universeKey}" />` +
       `<span class="spacer"></span>` +
-      `<button class="btn btn--sm capture-btn" data-universe="${universeKey}">Capturar ao vivo</button>` +
       `<button class="icon-btn u-remove" data-universe="${universeKey}" title="Remover universo">✕</button>`;
     block.appendChild(head);
-
-    const captureHolder = document.createElement('div');
-    captureHolder.className = 'capture-holder';
-    if (captureResults[universeKey]) {
-      captureHolder.appendChild(buildCapturePanel(universeKey, captureResults[universeKey]));
-    }
-    block.appendChild(captureHolder);
 
     Object.keys(channels).sort((a, b) => Number(a) - Number(b)).forEach((chKey) => {
       block.appendChild(buildChannelRow(universeKey, chKey, channels[chKey]));
@@ -226,38 +367,105 @@ function buildChannelRow(universeKey, chKey, value) {
   row.className = 'channel-row';
   row.dataset.universe = universeKey;
   row.dataset.channelOld = chKey;
+  const label = patchLabel(universeKey, chKey);
   row.innerHTML =
     `<input type="number" class="ch-number" min="1" max="512" value="${chKey}" />` +
     `<input type="range" class="ch-value-range" min="0" max="255" value="${value}" />` +
-    `<input type="number" class="ch-value-num" min="0" max="255" value="${value}" />` +
-    `<button class="ch-remove" title="Remover canal">✕</button>`;
+    `<input type="number" class="ch-value-num" min="0" max="255" value="${value}" />`;
+  row.appendChild(buildIdentifyButton(Number(universeKey), Number(chKey)));
+  row.appendChild(buildSoloButton(Number(universeKey), Number(chKey)));
+  const removeBtn = document.createElement('button');
+  removeBtn.className = 'ch-remove';
+  removeBtn.title = 'Remover canal';
+  removeBtn.textContent = '✕';
+  row.appendChild(removeBtn);
+
+  const labelInput = document.createElement('input');
+  labelInput.type = 'text';
+  labelInput.className = 'ch-patch-label';
+  labelInput.placeholder = '+ etiqueta (Space · Device)';
+  labelInput.value = label;
+  labelInput.title = 'Clica para editar';
+  row.appendChild(labelInput);
+
   return row;
 }
 
-function buildCapturePanel(universeKey, channels) {
-  const panel = document.createElement('div');
-  panel.className = 'capture-panel';
-  const entries = Object.entries(channels);
-  if (!entries.length) {
-    panel.innerHTML = '<div class="meta">Sem canais activos detectados neste universo.</div>';
-    return panel;
+// ------------------------------------------------------- Captura ao vivo
+
+document.getElementById('scene-capture').addEventListener('click', async () => {
+  if (!draft) return;
+  const btn = document.getElementById('scene-capture');
+  const extraInput = document.getElementById('scene-capture-extra');
+  const extras = new Set(Object.keys(draft.channels).map(Number));
+  if (extraInput.value) extras.add(Number(extraInput.value));
+  btn.disabled = true;
+  try {
+    const res = await api.get(`/api/live?extra=${[...extras].join(',')}`);
+    renderCapturePanel(res.universes);
+  } finally {
+    btn.disabled = false;
   }
-  const list = document.createElement('div');
-  list.className = 'capture-list';
-  entries.forEach(([ch, val]) => {
-    const chip = document.createElement('label');
-    chip.className = 'capture-chip';
-    chip.innerHTML = `<input type="checkbox" checked data-ch="${ch}" data-val="${val}" /> CH ${ch} = ${val}`;
-    list.appendChild(chip);
+});
+
+function renderCapturePanel(universes) {
+  const container = document.getElementById('scene-capture-panel');
+  container.innerHTML = '';
+  const universeKeys = Object.keys(universes).sort((a, b) => Number(a) - Number(b));
+
+  if (!universeKeys.length) {
+    container.innerHTML = '<p class="capture-empty">Nenhum canal activo detectado nos universos verificados.</p>';
+    return;
+  }
+
+  const wrap = document.createElement('div');
+  wrap.className = 'capture-panel';
+
+  universeKeys.forEach((u) => {
+    const group = document.createElement('div');
+    group.className = 'capture-universe-group';
+    group.innerHTML = `<div class="capture-universe-title">Universo ${u}</div>`;
+    const list = document.createElement('div');
+    list.className = 'capture-list';
+    Object.entries(universes[u])
+      .sort((a, b) => Number(a[0]) - Number(b[0]))
+      .forEach(([ch, val]) => {
+        const label = patchLabel(u, ch);
+        const inputId = `cap-${u}-${ch}`;
+        const chip = document.createElement('div');
+        chip.className = 'capture-chip';
+        chip.innerHTML =
+          `<input type="checkbox" checked id="${inputId}" data-u="${u}" data-ch="${ch}" data-val="${val}" />` +
+          `<label for="${inputId}">CH ${ch} = ${val}${label ? ` <span class="capture-chip-label">${escapeHtml(label)}</span>` : ''}</label>`;
+        chip.appendChild(buildIdentifyButton(Number(u), Number(ch)));
+        chip.appendChild(buildSoloButton(Number(u), Number(ch)));
+        list.appendChild(chip);
+      });
+    group.appendChild(list);
+    wrap.appendChild(group);
   });
-  panel.appendChild(list);
+
   const importBtn = document.createElement('button');
-  importBtn.className = 'btn btn--accent btn--sm capture-import';
-  importBtn.dataset.universe = universeKey;
+  importBtn.id = 'scene-capture-import';
+  importBtn.className = 'btn btn--accent btn--sm';
   importBtn.textContent = 'Importar seleccionados';
-  panel.appendChild(importBtn);
-  return panel;
+  wrap.appendChild(importBtn);
+
+  container.appendChild(wrap);
 }
+
+document.getElementById('scene-capture-panel').addEventListener('click', (e) => {
+  if (!draft || e.target.id !== 'scene-capture-import') return;
+  const panel = document.getElementById('scene-capture-panel');
+  panel.querySelectorAll('input[type="checkbox"]:checked').forEach((cb) => {
+    const u = cb.dataset.u;
+    const ch = cb.dataset.ch;
+    if (!draft.channels[u]) draft.channels[u] = {};
+    draft.channels[u][ch] = Number(cb.dataset.val);
+  });
+  panel.innerHTML = '';
+  renderUniverseBlocks();
+});
 
 // -------------------------------------------------- Delegação de eventos
 
@@ -302,10 +510,21 @@ document.getElementById('universe-blocks').addEventListener('change', (e) => {
     delete draft.channels[u][oldCh];
     draft.channels[u][newCh] = val;
     renderUniverseBlocks();
+    return;
+  }
+
+  if (e.target.classList.contains('ch-patch-label')) {
+    const row = e.target.closest('.channel-row');
+    const u = Number(row.dataset.universe);
+    const ch = Number(row.dataset.channelOld);
+    const [space, device] = e.target.value.split('·').map((s) => (s || '').trim());
+    api.put(`/api/patch/${u}/${ch}`, { space: space || '', device: device || '' })
+      .then(() => loadConfig())
+      .catch(() => {});
   }
 });
 
-document.getElementById('universe-blocks').addEventListener('click', async (e) => {
+document.getElementById('universe-blocks').addEventListener('click', (e) => {
   if (!draft) return;
 
   if (e.target.classList.contains('u-remove')) {
@@ -326,30 +545,6 @@ document.getElementById('universe-blocks').addEventListener('click', async (e) =
     let ch = 1;
     while (draft.channels[u][ch] !== undefined) ch++;
     draft.channels[u][ch] = 0;
-    renderUniverseBlocks();
-    return;
-  }
-
-  if (e.target.classList.contains('capture-btn')) {
-    const u = e.target.dataset.universe;
-    e.target.disabled = true;
-    try {
-      const res = await api.get(`/api/live/${u}`);
-      captureResults[u] = res.channels;
-      renderUniverseBlocks();
-    } finally {
-      e.target.disabled = false;
-    }
-    return;
-  }
-
-  if (e.target.classList.contains('capture-import')) {
-    const u = e.target.dataset.universe;
-    const panel = e.target.closest('.capture-panel');
-    panel.querySelectorAll('input[type="checkbox"]:checked').forEach((cb) => {
-      draft.channels[u][cb.dataset.ch] = Number(cb.dataset.val);
-    });
-    delete captureResults[u];
     renderUniverseBlocks();
   }
 });

@@ -63,6 +63,15 @@ function routeFromHash() {
 
 // ------------------------------------------------------------------ Play
 
+const LONG_PRESS_MS = 1000;
+const LEVEL_THROTTLE_MS = 90;
+// true entre pointerdown e pointerup/cancel em qualquer botão de cena — trava
+// o re-render do polling, que de outra forma substituiria o nó do botão a
+// meio da espera dos 2s (perdendo o gesto) ou a meio do arrasto do fader.
+let pointerBusy = false;
+
+function levelPercent(level) { return Math.round(level * 100); }
+
 function renderPlay() {
   const pages = [...state.config.pages].sort((a, b) => a.order - b.order);
   if (!state.playPageId || !pages.find((p) => p.id === state.playPageId)) {
@@ -87,20 +96,124 @@ function renderPlay() {
   [...page.scenes].sort((a, b) => a.order - b.order).forEach((scene) => {
     const btn = document.createElement('button');
     const isActive = state.status.activeScenes.includes(scene.id);
-    btn.className = 'scene-btn' + (isActive ? ' active' : '');
-    btn.innerHTML = `<span>${escapeHtml(scene.name)}</span>` +
-      (scene.preserveOthers ? '<span class="scene-flag">PRESERVA CANAIS</span>' : '');
-    btn.addEventListener('click', async () => {
-      btn.disabled = true;
-      try {
-        state.status = await api.post(`/api/scenes/${scene.id}/activate`, { active: !isActive });
-        renderPlay();
-      } finally {
-        btn.disabled = false;
-      }
-    });
+    const level = state.status.levels?.[scene.id] ?? 1;
+    btn.className = 'scene-btn' + (isActive ? ' active' : '') + (scene.dimmable ? ' scene-btn--dimmable' : '');
+    btn.innerHTML =
+      (scene.dimmable ? `<div class="scene-btn-fill" style="height:${isActive ? levelPercent(level) : 0}%"></div>` : '') +
+      `<span class="scene-btn-label">${escapeHtml(scene.name)}</span>` +
+      (scene.preserveOthers ? '<span class="scene-flag">PRESERVA CANAIS</span>' : '') +
+      (isActive && scene.dimmable && level < 0.995 ? `<span class="scene-level-readout">${levelPercent(level)}%</span>` : '');
+    attachSceneButtonHandlers(btn, scene);
     grid.appendChild(btn);
   });
+}
+
+// Gesto único para todos os botões de cena: toque curto = liga/desliga.
+// Em cenas "dimmable", premir e segurar >2s revela um fader vertical que
+// escala proporcionalmente os valores programados do cenário.
+function attachSceneButtonHandlers(btn, scene) {
+  let holdTimer = null;
+  let faderMode = false;
+  let activePointerId = null;
+  let lastSend = 0;
+
+  const isActiveNow = () => state.status.activeScenes.includes(scene.id);
+  const currentLevel = () => state.status.levels?.[scene.id] ?? 1;
+
+  function applyVisualLevel(level) {
+    const fill = btn.querySelector('.scene-btn-fill');
+    if (fill) fill.style.height = `${levelPercent(level)}%`;
+    let readout = btn.querySelector('.scene-level-readout');
+    if (!readout) {
+      readout = document.createElement('span');
+      readout.className = 'scene-level-readout';
+      btn.appendChild(readout);
+    }
+    readout.textContent = `${levelPercent(level)}%`;
+  }
+
+  function levelFromPointer(e) {
+    const rect = btn.getBoundingClientRect();
+    const ratio = 1 - (e.clientY - rect.top) / rect.height;
+    return Math.max(0, Math.min(1, ratio));
+  }
+
+  async function sendLevel(level, immediate) {
+    const now = Date.now();
+    if (!immediate && now - lastSend < LEVEL_THROTTLE_MS) return;
+    lastSend = now;
+    try {
+      state.status = await api.post(`/api/scenes/${scene.id}/level`, { level });
+    } catch (e) { /* ronda seguinte tenta de novo */ }
+  }
+
+  function enterFaderMode() {
+    faderMode = true;
+    btn.classList.add('fader-mode');
+    const startLevel = isActiveNow() ? currentLevel() : 1;
+    applyVisualLevel(startLevel);
+    sendLevel(startLevel, true);
+  }
+
+  function exitFaderMode() {
+    faderMode = false;
+    btn.classList.remove('fader-mode');
+  }
+
+  btn.addEventListener('pointerdown', (e) => {
+    if (e.pointerType === 'mouse' && e.button !== 0) return;
+    activePointerId = e.pointerId;
+    pointerBusy = true;
+    if (scene.dimmable) {
+      holdTimer = setTimeout(() => {
+        holdTimer = null;
+        try { btn.setPointerCapture(activePointerId); } catch (err) { /* ignore */ }
+        enterFaderMode();
+      }, LONG_PRESS_MS);
+    }
+  });
+
+  btn.addEventListener('pointermove', (e) => {
+    if (!faderMode || e.pointerId !== activePointerId) return;
+    e.preventDefault();
+    const level = levelFromPointer(e);
+    applyVisualLevel(level);
+    sendLevel(level, false);
+  });
+
+  btn.addEventListener('pointerup', async (e) => {
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+
+    if (faderMode) {
+      const level = levelFromPointer(e);
+      applyVisualLevel(level);
+      await sendLevel(level, true);
+      exitFaderMode();
+      activePointerId = null;
+      pointerBusy = false;
+      renderPlay();
+      return;
+    }
+
+    activePointerId = null;
+    pointerBusy = false;
+    const active = isActiveNow();
+    try {
+      state.status = await api.post(`/api/scenes/${scene.id}/activate`, { active: !active });
+      renderPlay();
+    } catch (err) { /* ignore */ }
+  });
+
+  btn.addEventListener('pointercancel', (e) => {
+    if (activePointerId !== null && e.pointerId !== activePointerId) return;
+    if (holdTimer) { clearTimeout(holdTimer); holdTimer = null; }
+    exitFaderMode();
+    activePointerId = null;
+    pointerBusy = false;
+  });
+
+  btn.addEventListener('contextmenu', (e) => e.preventDefault());
 }
 
 function escapeHtml(str) {
@@ -123,7 +236,9 @@ async function boot() {
 
   setInterval(async () => {
     await refreshStatus();
-    if (document.getElementById('view-play').classList.contains('active')) renderPlay();
+    // Não voltar a desenhar a grelha enquanto um botão está a ser premido —
+    // substituiria o nó a meio da espera dos 2s ou do arrasto do fader.
+    if (!pointerBusy && document.getElementById('view-play').classList.contains('active')) renderPlay();
   }, 1000);
 }
 
