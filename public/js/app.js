@@ -1,9 +1,17 @@
 // PARALELO — núcleo: router, API, vista Intro e vista Play.
 
+async function readErrorMessage(r, fallback) {
+  try {
+    const data = await r.json();
+    if (data?.erro) return data.erro;
+  } catch (e) { /* corpo não é JSON — mantém a mensagem genérica */ }
+  return fallback;
+}
+
 const api = {
   async get(url) {
     const r = await fetch(url);
-    if (!r.ok) throw new Error(`GET ${url} → ${r.status}`);
+    if (!r.ok) throw new Error(await readErrorMessage(r, `GET ${url} → ${r.status}`));
     return r.json();
   },
   async send(method, url, body) {
@@ -12,7 +20,7 @@ const api = {
       headers: { 'Content-Type': 'application/json' },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     });
-    if (!r.ok) throw new Error(`${method} ${url} → ${r.status}`);
+    if (!r.ok) throw new Error(await readErrorMessage(r, `${method} ${url} → ${r.status}`));
     return r.json();
   },
   post(url, body) { return this.send('POST', url, body); },

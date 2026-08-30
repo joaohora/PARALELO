@@ -50,7 +50,17 @@
     <main class="config-layout">
       <aside class="config-sidebar">
         <section class="panel">
-          <h3 class="panel-title">Dispositivo</h3>
+          <h3 class="panel-title">Páginas</h3>
+          <ul id="page-list" class="page-list"></ul>
+          <button id="page-add" class="btn btn--ghost">+ Página</button>
+        </section>
+
+        <section class="panel">
+          <h3 class="panel-title">Servidor sACN</h3>
+          <label class="field">
+            <span>Nome da fonte</span>
+            <input id="device-sourcename" type="text" maxlength="63" />
+          </label>
           <label class="field">
             <span>Prioridade sACN</span>
             <input id="device-priority" type="number" min="1" max="200" />
@@ -63,25 +73,95 @@
             </div>
           </label>
           <label class="field">
-            <span>Nome da fonte</span>
-            <input id="device-sourcename" type="text" maxlength="63" />
+            <span>Porta sACN</span>
+            <input id="device-port" type="number" min="1" max="65535" placeholder="5568" />
           </label>
-          <button id="device-save" class="btn btn--accent">Guardar dispositivo</button>
+          <button id="device-save" class="btn btn--accent">Guardar servidor sACN</button>
+          <p id="device-save-result" class="import-result hidden"></p>
+        </section>
+
+        <section class="panel">
+          <h3 class="panel-title">Servidor Web de Controlo</h3>
+          <p class="panel-hint">Onde e como se acede a esta app (Play/Config).</p>
+          <label class="field">
+            <span>Disponível em</span>
+            <select id="webserver-mode">
+              <option value="all">Todas as redes</option>
+              <option value="sacn">Só na rede sACN</option>
+              <option value="update">Só na rede de actualização</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>Porta</span>
+            <input id="webserver-port" type="number" min="1" max="65535" placeholder="8888" />
+          </label>
+          <label class="field">
+            <span>Password de acesso <span id="webserver-password-hint"></span></span>
+            <input id="webserver-password" type="password" placeholder="deixar em branco para manter" />
+          </label>
+          <label class="switch">
+            <input id="webserver-clear-password" type="checkbox" />
+            <span>Remover password (acesso livre)</span>
+          </label>
+          <button id="webserver-save" class="btn btn--accent">Guardar servidor web</button>
+          <p id="webserver-save-result" class="import-result hidden"></p>
+          <p class="panel-hint">A funcionar em: <span id="webserver-addresses">—</span></p>
+        </section>
+
+        <section class="panel">
+          <h3 class="panel-title">Actualizar App</h3>
+          <p class="panel-hint">Interface com acesso à internet, separado do sACN, para ir ao GitHub buscar actualizações.</p>
+          <label class="field">
+            <span>Interface</span>
+            <div class="iface-row">
+              <select id="update-iface"><option value="">— nenhum —</option></select>
+              <button id="update-devices-refresh" type="button" class="icon-btn btn--iconsm" title="Actualizar lista">⟳</button>
+            </div>
+          </label>
+          <p id="update-unavailable" class="panel-hint hidden">nmcli não disponível nesta máquina — esta secção não se aplica aqui (normal fora da Raspberry Pi).</p>
+
+          <div id="update-wifi-fields" class="hidden">
+            <label class="field">
+              <span>Rede Wi-Fi (SSID)</span>
+              <div class="iface-row">
+                <select id="update-ssid"><option value="">— escolher —</option></select>
+                <button id="update-scan" type="button" class="icon-btn btn--iconsm" title="Procurar redes">⟳</button>
+              </div>
+            </label>
+            <label class="field">
+              <span>Password Wi-Fi <span id="update-password-hint"></span></span>
+              <input id="update-password" type="password" placeholder="deixar em branco para manter" />
+            </label>
+          </div>
+
+          <label class="field">
+            <span>Modo de IP</span>
+            <select id="update-mode">
+              <option value="dhcp">DHCP (automático)</option>
+              <option value="static">IP Estático</option>
+            </select>
+          </label>
+          <div id="update-static-fields" class="hidden">
+            <label class="field"><span>Endereço IP</span><input id="update-static-ip" type="text" placeholder="192.168.1.50" /></label>
+            <label class="field"><span>Máscara</span><input id="update-static-mask" type="text" placeholder="255.255.255.0" /></label>
+            <label class="field"><span>Gateway</span><input id="update-static-gateway" type="text" placeholder="192.168.1.1" /></label>
+            <label class="field"><span>DNS</span><input id="update-static-dns" type="text" placeholder="8.8.8.8" /></label>
+          </div>
+
+          <button id="update-network-save" class="btn btn--accent">Guardar rede de actualização</button>
+          <p id="update-network-result" class="import-result hidden"></p>
+
+          <button id="system-update" class="btn btn--ghost">Actualizar app (GitHub)</button>
+          <p id="system-update-result" class="import-result hidden"></p>
         </section>
 
         <section class="panel">
           <h3 class="panel-title">Cópia de segurança</h3>
-          <p class="panel-hint">Descarrega um .xlsx com uma folha por página (uma coluna por cenário), mais "Cenários" e "Canais" — edita em qualquer folha de cálculo e volta a carregar quando quiseres.</p>
+          <p class="panel-hint">Descarrega um .xlsx com uma folha por página (uma coluna por cenário), "Cenários", "Canais" e as redes (sACN, servidor web, actualização) — edita em qualquer folha de cálculo e volta a carregar quando quiseres. O ficheiro fica com as passwords em texto simples — guarda-o com cuidado.</p>
           <a id="backup-download" href="/api/backup/download" class="btn btn--ghost">Descarregar backup (.xlsx)</a>
           <label class="btn btn--ghost btn--filelabel" for="backup-restore-file">Restaurar de um backup…</label>
           <input id="backup-restore-file" type="file" accept=".xlsx" hidden />
           <p id="backup-restore-result" class="import-result hidden"></p>
-        </section>
-
-        <section class="panel">
-          <h3 class="panel-title">Páginas</h3>
-          <ul id="page-list" class="page-list"></ul>
-          <button id="page-add" class="btn btn--ghost">+ Página</button>
         </section>
       </aside>
 

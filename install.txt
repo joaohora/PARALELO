@@ -72,6 +72,38 @@ no final do doc acrescentar
     -- pm2 delete node-server
 
 
+--- Rede secundária (Internet / Wi-Fi / actualizar via GitHub) ---
+-- Configura-se em Config > Dispositivo, na app. Usa um interface DIFERENTE
+   do eth0 usado para sACN (ex: o Wi-Fi interno da Pi, ou um dongle Wi-Fi
+   USB à parte) — o eth0 continua dedicado só ao sACN, sem tocar no que já
+   está feito acima (o "dtoverlay=disable-wifi" só desliga o Wi-Fi interno;
+   se usares um dongle USB não é afectado por essa linha).
+
+-- A app usa "nmcli" para ligar a redes Wi-Fi e mudar entre DHCP/IP
+   estático. Isto precisa de sudo sem password só para o nmcli (o
+   utilizador que corre o pm2, ex: audiovisuais):
+
+	sudo visudo -f /etc/sudoers.d/paralelo-nmcli
+
+   e escrever esta linha (ajusta o utilizador se não for "audiovisuais"):
+
+	audiovisuais ALL=(ALL) NOPASSWD: /usr/bin/nmcli
+
+-- Para o botão "Actualizar app (GitHub)" funcionar, a pasta do projecto
+   tem de ser um clone git (não uma cópia por FileZilla). Se ainda for uma
+   cópia, faz uma vez:
+
+	cd /home/audiovisuais/paralelo
+	git init
+	git remote add origin https://github.com/joaohora/PARALELO.git
+	git fetch
+	git reset --hard origin/main
+
+   (isto substitui os ficheiros locais pelos do GitHub — faz isto só uma
+   vez, com cuidado, e confirma que o data/config.json fica de fora do git
+   para não perderes a configuração ao actualizar)
+
+
 --- Para o raspbery acordar sozinho ---
 sudo -E rpi-eeprom-config --edit
 BOOT_ORDER=0xf41   (deve estar este valor

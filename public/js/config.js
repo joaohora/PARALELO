@@ -97,8 +97,11 @@ function renderConfig() {
 function renderDevicePanel() {
   const d = state.config.device;
   document.getElementById('device-priority').value = d.priority;
+  document.getElementById('device-port').value = d.port;
   document.getElementById('device-sourcename').value = d.sourceName;
   populateIfaceSelect(d.iface);
+  renderWebserverPanel();
+  renderUpdateNetworkPanel();
 }
 
 async function populateIfaceSelect(selected) {
@@ -136,6 +139,29 @@ async function populateIfaceSelect(selected) {
 
 document.getElementById('device-iface-refresh').addEventListener('click', () => {
   populateIfaceSelect(document.getElementById('device-iface').value);
+});
+
+document.getElementById('device-save').addEventListener('click', async () => {
+  const btn = document.getElementById('device-save');
+  const resultEl = document.getElementById('device-save-result');
+  btn.disabled = true;
+  resultEl.classList.add('hidden');
+  try {
+    await api.put('/api/device', {
+      priority: Number(document.getElementById('device-priority').value),
+      iface: document.getElementById('device-iface').value.trim(),
+      port: Number(document.getElementById('device-port').value) || undefined,
+      sourceName: document.getElementById('device-sourcename').value.trim(),
+    });
+    await loadConfig();
+    renderDevicePanel();
+    resultEl.textContent = 'Guardado.';
+  } catch (e) {
+    resultEl.textContent = 'Erro ao guardar: ' + e.message;
+  } finally {
+    resultEl.classList.remove('hidden');
+    btn.disabled = false;
+  }
 });
 
 function renderPageList() {
@@ -182,14 +208,210 @@ function renderPageEditor() {
 
 // ------------------------------------------------------------- Dispositivo
 
-document.getElementById('device-save').addEventListener('click', async () => {
-  await api.put('/api/device', {
-    priority: Number(document.getElementById('device-priority').value),
-    iface: document.getElementById('device-iface').value.trim(),
-    sourceName: document.getElementById('device-sourcename').value.trim(),
+// ------------------------------------------------------------ Servidor web
+
+async function renderWebserverPanel() {
+  const w = state.config.webserver || {};
+  document.getElementById('webserver-mode').value = w.mode || 'all';
+  document.getElementById('webserver-port').value = w.port || 8888;
+  document.getElementById('webserver-password').value = '';
+  document.getElementById('webserver-clear-password').checked = false;
+  document.getElementById('webserver-password-hint').textContent = w.hasPassword ? '(já guardada — deixa em branco para manter)' : '';
+  await refreshWebserverStatus();
+}
+
+async function refreshWebserverStatus() {
+  const el = document.getElementById('webserver-addresses');
+  try {
+    const res = await api.get('/api/webserver/status');
+    el.textContent = res.addresses.length ? res.addresses.map((a) => `http://${a}`).join(', ') : '—';
+  } catch (e) {
+    el.textContent = '—';
+  }
+}
+
+document.getElementById('webserver-save').addEventListener('click', async () => {
+  const btn = document.getElementById('webserver-save');
+  const resultEl = document.getElementById('webserver-save-result');
+  btn.disabled = true;
+  resultEl.classList.add('hidden');
+  try {
+    await api.put('/api/webserver', {
+      mode: document.getElementById('webserver-mode').value,
+      port: Number(document.getElementById('webserver-port').value) || undefined,
+      password: document.getElementById('webserver-password').value,
+      clearPassword: document.getElementById('webserver-clear-password').checked,
+    });
+    await loadConfig();
+    renderWebserverPanel();
+    resultEl.textContent = 'Guardado.';
+  } catch (e) {
+    resultEl.textContent = 'Erro ao guardar: ' + e.message;
+  } finally {
+    resultEl.classList.remove('hidden');
+    btn.disabled = false;
+  }
+});
+
+// ------------------------------------------------------ Rede de actualização
+
+let updateDevicesCache = []; // [{device, type, state}] — última lista lida do nmcli
+
+async function renderUpdateNetworkPanel() {
+  const net = state.config.updateNetwork || {};
+  document.getElementById('update-mode').value = net.mode || 'dhcp';
+  document.getElementById('update-static-ip').value = net.staticIp || '';
+  document.getElementById('update-static-mask').value = net.staticMask || '';
+  document.getElementById('update-static-gateway').value = net.staticGateway || '';
+  document.getElementById('update-static-dns').value = net.staticDns || '';
+
+  // A password nunca volta do servidor — o campo fica sempre em branco;
+  // uma dica mostra se já há uma guardada.
+  document.getElementById('update-password').value = '';
+  document.getElementById('update-password-hint').textContent = net.hasPassword ? '(já guardada — deixa em branco para manter)' : '';
+
+  const ssidSelect = document.getElementById('update-ssid');
+  ssidSelect.innerHTML = '<option value="">— escolher —</option>';
+  if (net.ssid) {
+    const opt = document.createElement('option');
+    opt.value = net.ssid;
+    opt.textContent = `(guardado) ${net.ssid}`;
+    ssidSelect.appendChild(opt);
+    ssidSelect.value = net.ssid;
+  }
+
+  toggleUpdateStaticFields();
+  await populateUpdateDevices(net.iface);
+}
+
+function toggleUpdateStaticFields() {
+  const isStatic = document.getElementById('update-mode').value === 'static';
+  document.getElementById('update-static-fields').classList.toggle('hidden', !isStatic);
+}
+
+function toggleUpdateWifiFields() {
+  const selected = document.getElementById('update-iface').value;
+  const dev = updateDevicesCache.find((d) => d.device === selected);
+  document.getElementById('update-wifi-fields').classList.toggle('hidden', dev?.type !== 'wifi');
+}
+
+document.getElementById('update-mode').addEventListener('change', toggleUpdateStaticFields);
+document.getElementById('update-iface').addEventListener('change', toggleUpdateWifiFields);
+
+async function populateUpdateDevices(selected) {
+  const select = document.getElementById('update-iface');
+  const unavailableNote = document.getElementById('update-unavailable');
+  select.innerHTML = '<option value="">— nenhum —</option>';
+
+  let res = { available: false, devices: [] };
+  try {
+    res = await api.get('/api/network/devices');
+  } catch (e) { /* mantém "indisponível" */ }
+
+  updateDevicesCache = res.devices || [];
+  unavailableNote.classList.toggle('hidden', res.available !== false);
+
+  updateDevicesCache.forEach((d) => {
+    const opt = document.createElement('option');
+    opt.value = d.device;
+    opt.textContent = `${d.device} (${d.type}${d.state ? ', ' + d.state : ''})`;
+    select.appendChild(opt);
   });
-  await loadConfig();
-  renderConfig();
+
+  if (selected && !updateDevicesCache.some((d) => d.device === selected)) {
+    const opt = document.createElement('option');
+    opt.value = selected;
+    opt.textContent = `(guardado) ${selected}`;
+    select.appendChild(opt);
+  }
+
+  select.value = selected || '';
+  toggleUpdateWifiFields();
+}
+
+document.getElementById('update-devices-refresh').addEventListener('click', () => {
+  populateUpdateDevices(document.getElementById('update-iface').value);
+});
+
+document.getElementById('update-scan').addEventListener('click', async () => {
+  const device = document.getElementById('update-iface').value;
+  if (!device) { alert('Escolhe primeiro um interface Wi-Fi.'); return; }
+
+  const btn = document.getElementById('update-scan');
+  const ssidSelect = document.getElementById('update-ssid');
+  btn.disabled = true;
+  try {
+    const res = await api.get(`/api/network/wifi-scan?device=${encodeURIComponent(device)}`);
+    const current = ssidSelect.value;
+    ssidSelect.innerHTML = '<option value="">— escolher —</option>';
+    res.networks.forEach((n) => {
+      const opt = document.createElement('option');
+      opt.value = n.ssid;
+      opt.textContent = `${n.ssid} (${n.signal}%${n.security ? ', ' + n.security : ''})`;
+      ssidSelect.appendChild(opt);
+    });
+    if (current && ![...ssidSelect.options].some((o) => o.value === current)) {
+      const opt = document.createElement('option');
+      opt.value = current;
+      opt.textContent = `(guardado) ${current}`;
+      ssidSelect.appendChild(opt);
+    }
+    ssidSelect.value = current;
+  } catch (e) {
+    alert('Falha ao procurar redes: ' + e.message);
+  } finally {
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('update-network-save').addEventListener('click', async () => {
+  const btn = document.getElementById('update-network-save');
+  const resultEl = document.getElementById('update-network-result');
+  btn.disabled = true;
+  resultEl.classList.add('hidden');
+  try {
+    const res = await api.put('/api/update-network', {
+      iface: document.getElementById('update-iface').value,
+      mode: document.getElementById('update-mode').value,
+      ssid: document.getElementById('update-ssid').value,
+      password: document.getElementById('update-password').value,
+      staticIp: document.getElementById('update-static-ip').value.trim(),
+      staticMask: document.getElementById('update-static-mask').value.trim(),
+      staticGateway: document.getElementById('update-static-gateway').value.trim(),
+      staticDns: document.getElementById('update-static-dns').value.trim(),
+    });
+    await loadConfig();
+    renderUpdateNetworkPanel();
+    refreshWebserverStatus();
+
+    let text = 'Guardado.';
+    if (res.applied) text += ' Aplicado com sucesso.';
+    else if (res.applyError) text += ' ' + res.applyError;
+    resultEl.textContent = text;
+  } catch (e) {
+    resultEl.textContent = 'Erro ao guardar: ' + e.message;
+  } finally {
+    resultEl.classList.remove('hidden');
+    btn.disabled = false;
+  }
+});
+
+document.getElementById('system-update').addEventListener('click', async () => {
+  if (!confirm('Isto corre "git pull" + "npm install" e tenta reiniciar a app (via pm2). Continuar?')) return;
+
+  const btn = document.getElementById('system-update');
+  const resultEl = document.getElementById('system-update-result');
+  btn.disabled = true;
+  resultEl.classList.add('hidden');
+  try {
+    const res = await api.post('/api/system/update', {});
+    resultEl.textContent = res.mensagem || 'Actualizado.';
+  } catch (e) {
+    resultEl.textContent = 'Erro ao actualizar: ' + e.message;
+  } finally {
+    resultEl.classList.remove('hidden');
+    btn.disabled = false;
+  }
 });
 
 // -------------------------------------------------------- Cópia de segurança
@@ -200,9 +422,13 @@ document.getElementById('backup-restore-file').addEventListener('change', async 
   if (!file) return;
 
   const proceed = confirm(
-    `Isto substitui TODA a configuração actual (páginas, cenários, canais, dispositivo) pelo conteúdo de "${file.name}". A configuração actual fica guardada como salvaguarda no servidor antes de ser substituída. Continuar?`
+    `Isto substitui as páginas, cenários e canais actuais pelo conteúdo de "${file.name}". A configuração actual fica guardada como salvaguarda no servidor antes de ser substituída. Continuar?`
   );
   if (!proceed) return;
+
+  const includeNetwork = confirm(
+    'Também queres substituir as definições de rede (servidor sACN, servidor web, rede de actualização) pelas guardadas no ficheiro?\n\nOK = substituir também as redes.\nCancelar = manter as definições de rede actuais, só trazer páginas/cenários/canais.'
+  );
 
   const resultEl = document.getElementById('backup-restore-result');
   resultEl.classList.add('hidden');
@@ -215,12 +441,17 @@ document.getElementById('backup-restore-file').addEventListener('change', async 
       reader.readAsDataURL(file);
     });
 
-    const res = await api.post('/api/backup/restore', { data: base64 });
+    const res = await api.post('/api/backup/restore', { data: base64, includeNetwork });
     await loadConfig();
     state.configPageId = null;
     renderConfig();
     let text = `Restaurado: ${res.pages} página(s), ${res.scenes} cenário(s), ${res.channels} valor(es) de canal.`;
     if (res.missingSheets?.length) text += ` Sem folha correspondente (sem valores): ${res.missingSheets.join(', ')}.`;
+    if (includeNetwork) {
+      text += res.networkApplied ? ' Redes substituídas e aplicadas.' : ` Redes substituídas. ${res.networkApplyError || ''}`;
+    } else {
+      text += ' Definições de rede mantidas.';
+    }
     resultEl.textContent = text;
   } catch (err) {
     resultEl.textContent = 'Erro ao restaurar: ' + err.message;

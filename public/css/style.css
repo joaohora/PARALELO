@@ -16,6 +16,8 @@
 
 * { box-sizing: border-box; }
 
+.hidden { display: none !important; }
+
 html, body {
   margin: 0;
   height: 100%;
@@ -311,6 +313,18 @@ button, input {
   text-transform: uppercase;
   color: var(--text-dim);
 }
+
+.subsection-title {
+  margin: 0 0 10px;
+  font-size: 0.68rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--accent);
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 6px;
+}
+
+.subsection-title--spaced { margin-top: 20px; }
 
 .panel-hint {
   margin: 0 0 12px;

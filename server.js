@@ -8,6 +8,8 @@ const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
 const os = require('os');
+const { execFile } = require('child_process');
+const execFileAsync = require('util').promisify(execFile);
 
 // Uma falha de rede num universo (ex: interface mal configurada) não pode
 // derrubar o controlador a meio de um espectáculo.
@@ -17,16 +19,55 @@ process.on('uncaughtException', (err) => {
 
 // Número de versão e data de publicação: editar em version.json.
 const { version: VERSION, date: PUBLISH_DATE } = JSON.parse(fs.readFileSync(path.join(__dirname, 'version.json'), 'utf8'));
-const PORT = 8888;
 
 const CONFIG_PATH = path.join(__dirname, 'data', 'config.json');
 
 // ---------------------------------------------------------------------------
 // Config (persistido em disco)
 // ---------------------------------------------------------------------------
+//
+// Três parcelas independentes, cada uma com o seu próprio interface de rede:
+//  - device: servidor sACN (nome, prioridade, porta, interface)
+//  - webserver: onde e com que password se acede à própria app
+//  - updateNetwork: qual o interface com internet, para ir ao GitHub
 
 let config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
 if (!config.patch) config.patch = {}; // universe -> channel -> {space, device}, importado do Excel
+if (!config.device.port) config.device.port = 5568; // porta sACN por omissão
+
+// Migração: versões anteriores guardavam tudo num único "network".
+if (config.network && !config.updateNetwork) {
+  config.updateNetwork = {
+    iface: config.network.iface || '',
+    mode: config.network.mode || 'dhcp',
+    ssid: config.network.ssid || '',
+    password: config.network.password || '',
+    staticIp: config.network.staticIp || '',
+    staticMask: config.network.staticMask || '',
+    staticGateway: config.network.staticGateway || '',
+    staticDns: config.network.staticDns || '',
+  };
+  delete config.network;
+}
+if (!config.updateNetwork) {
+  config.updateNetwork = {
+    iface: '',
+    mode: 'dhcp', // 'dhcp' | 'static'
+    ssid: '',
+    password: '',
+    staticIp: '',
+    staticMask: '',
+    staticGateway: '',
+    staticDns: '',
+  };
+}
+if (!config.webserver) {
+  config.webserver = {
+    mode: 'all', // 'sacn' | 'update' | 'all'
+    port: 8888,
+    password: '',
+  };
+}
 
 function persistConfig() {
   const tmp = CONFIG_PATH + '.tmp';
@@ -77,7 +118,7 @@ const SOLO_AUTO_STOP_MS = 60000;
 let receiver;
 
 function createReceiver() {
-  receiver = new Receiver({ iface: config.device.iface, reuseAddr: true });
+  receiver = new Receiver({ iface: config.device.iface, port: config.device.port, reuseAddr: true });
   receiver.on('packet', (pkt) => {
     if (pkt.sourceName === config.device.sourceName) return; // ignora o nosso próprio tráfego
     const u = pkt.universe;
@@ -104,7 +145,7 @@ function subscribeReceiver(universe) {
 
 function getSender(universe) {
   if (!senders.has(universe)) {
-    const sender = new Sender({ universe, reuseAddr: true, iface: config.device.iface });
+    const sender = new Sender({ universe, reuseAddr: true, iface: config.device.iface, port: config.device.port });
     sender.on('error', (err) => console.error(`Sender U${universe}:`, err.message));
     senders.set(universe, sender);
   }
@@ -359,12 +400,38 @@ const app = express();
 app.use(express.json({ limit: '15mb' })); // backups .xlsx chegam em base64 no corpo do pedido
 app.use(cors());
 
+// Password de acesso ao webserver (opcional). Pedidos vindos do próprio
+// computador (localhost) nunca são bloqueados — evita ficar trancado de
+// fora se a password for esquecida.
+app.use((req, res, next) => {
+  const pw = config.webserver.password;
+  if (!pw) return next();
+
+  const remote = req.socket.remoteAddress;
+  if (remote === '127.0.0.1' || remote === '::1' || remote === '::ffff:127.0.0.1') return next();
+
+  const auth = req.headers.authorization;
+  if (auth && auth.startsWith('Basic ')) {
+    const decoded = Buffer.from(auth.slice(6), 'base64').toString('utf8');
+    const idx = decoded.indexOf(':');
+    const suppliedPw = idx >= 0 ? decoded.slice(idx + 1) : decoded;
+    if (suppliedPw === pw) return next();
+  }
+  res.setHeader('WWW-Authenticate', 'Basic realm="PARALELO"');
+  res.status(401).send('Autenticação necessária.');
+});
+
 app.get('/api/version', (_req, res) => {
   res.json({ version: VERSION, date: PUBLISH_DATE });
 });
 
 app.get('/api/config', (_req, res) => {
-  res.json(config);
+  // As passwords nunca saem para o browser depois de gravadas.
+  res.json({
+    ...config,
+    updateNetwork: { ...config.updateNetwork, password: undefined, hasPassword: !!config.updateNetwork.password },
+    webserver: { ...config.webserver, password: undefined, hasPassword: !!config.webserver.password },
+  });
 });
 
 app.get('/api/network-interfaces', (_req, res) => {
@@ -380,17 +447,258 @@ app.get('/api/network-interfaces', (_req, res) => {
   res.json({ interfaces: list });
 });
 
-app.put('/api/device', (req, res) => {
-  const { priority, iface, sourceName } = req.body;
+// ---------------------------------------------------------------------------
+// Rede secundária (Internet / Wi-Fi / actualizações) — interface separado do
+// usado para sACN. Usa `nmcli` (NetworkManager), só existe em Linux/Raspberry
+// Pi OS; nesta máquina de desenvolvimento (macOS) fica indisponível, o que é
+// reportado com clareza em vez de falhar mal.
+// ---------------------------------------------------------------------------
+
+async function nmcliAvailable() {
+  try {
+    await execFileAsync('nmcli', ['--version']);
+    return true;
+  } catch (e) {
+    return false;
+  }
+}
+
+function maskToCidr(mask) {
+  if (!mask) return null;
+  const parts = mask.split('.').map(Number);
+  if (parts.length !== 4 || parts.some((n) => !Number.isFinite(n) || n < 0 || n > 255)) return null;
+  return parts.reduce((bits, octet) => bits + octet.toString(2).split('1').length - 1, 0);
+}
+
+app.get('/api/network/devices', async (_req, res) => {
+  if (!(await nmcliAvailable())) {
+    return res.json({ available: false, reason: 'nmcli não encontrado nesta máquina (só existe em Linux/Raspberry Pi OS).', devices: [] });
+  }
+  try {
+    const { stdout } = await execFileAsync('nmcli', ['-t', '-f', 'DEVICE,TYPE,STATE', 'device', 'status']);
+    const devices = stdout.trim().split('\n').filter(Boolean).map((line) => {
+      const [device, type, state] = line.split(':');
+      return { device, type, state };
+    }).filter((d) => d.type !== 'loopback' && d.device !== 'lo');
+    res.json({ available: true, devices });
+  } catch (e) {
+    res.status(500).json({ available: false, reason: e.message, devices: [] });
+  }
+});
+
+app.get('/api/network/wifi-scan', async (req, res) => {
+  const device = String(req.query.device || '').trim();
+  if (!device) return res.status(400).json({ erro: 'Falta o parâmetro device' });
+  if (!(await nmcliAvailable())) {
+    return res.status(400).json({ erro: 'nmcli não encontrado nesta máquina.' });
+  }
+  try {
+    await execFileAsync('nmcli', ['device', 'wifi', 'rescan', 'ifname', device]).catch(() => {});
+    await new Promise((r) => setTimeout(r, 1500)); // dar tempo ao scan antes de listar
+    const { stdout } = await execFileAsync('nmcli', ['-t', '-f', 'SSID,SIGNAL,SECURITY', 'device', 'wifi', 'list', 'ifname', device]);
+    const bySsid = new Map();
+    for (const line of stdout.trim().split('\n')) {
+      if (!line) continue;
+      const [ssid, signal, security] = line.split(':');
+      if (!ssid) continue;
+      const existing = bySsid.get(ssid);
+      if (!existing || Number(signal) > Number(existing.signal)) bySsid.set(ssid, { ssid, signal: Number(signal) || 0, security: security || '' });
+    }
+    res.json({ networks: [...bySsid.values()].sort((a, b) => b.signal - a.signal) });
+  } catch (e) {
+    res.status(500).json({ erro: 'Falha ao procurar redes: ' + e.message });
+  }
+});
+
+// Liga o interface escolhido (Wi-Fi, com password se aplicável) e aplica o
+// modo de IP (DHCP ou estático) via nmcli. Requer sudo sem password
+// configurado na máquina para o comando nmcli (ver install.txt).
+async function applyNetworkConfig(net) {
+  const device = net.iface;
+  if (!device) throw new Error('Escolhe um interface de rede');
+
+  if (net.ssid) {
+    const args = ['nmcli', 'device', 'wifi', 'connect', net.ssid, 'ifname', device];
+    if (net.password) args.push('password', net.password);
+    await execFileAsync('sudo', args);
+  }
+
+  const { stdout } = await execFileAsync('nmcli', ['-t', '-f', 'DEVICE,CONNECTION', 'device', 'status']);
+  const line = stdout.trim().split('\n').find((l) => l.startsWith(`${device}:`));
+  const connName = line ? line.split(':')[1] : null;
+  if (!connName || connName === '--') throw new Error(`Sem ligação activa em ${device} para configurar o IP`);
+
+  if (net.mode === 'static') {
+    const cidr = maskToCidr(net.staticMask) ?? 24;
+    const modArgs = ['nmcli', 'con', 'mod', connName, 'ipv4.method', 'manual', 'ipv4.addresses', `${net.staticIp}/${cidr}`];
+    if (net.staticGateway) modArgs.push('ipv4.gateway', net.staticGateway);
+    if (net.staticDns) modArgs.push('ipv4.dns', net.staticDns);
+    await execFileAsync('sudo', modArgs);
+  } else {
+    await execFileAsync('sudo', ['nmcli', 'con', 'mod', connName, 'ipv4.method', 'auto']);
+  }
+
+  await execFileAsync('sudo', ['nmcli', 'con', 'down', connName]).catch(() => {});
+  await execFileAsync('sudo', ['nmcli', 'con', 'up', connName]);
+}
+
+app.put('/api/update-network', async (req, res) => {
+  const body = req.body || {};
+  const net = config.updateNetwork;
+
+  if (body.iface !== undefined) net.iface = String(body.iface).trim();
+  if (body.mode !== undefined) net.mode = body.mode === 'static' ? 'static' : 'dhcp';
+  if (body.ssid !== undefined) net.ssid = String(body.ssid).trim();
+  if (body.password) net.password = String(body.password); // vazio = manter a password guardada
+  if (body.staticIp !== undefined) net.staticIp = String(body.staticIp).trim();
+  if (body.staticMask !== undefined) net.staticMask = String(body.staticMask).trim();
+  if (body.staticGateway !== undefined) net.staticGateway = String(body.staticGateway).trim();
+  if (body.staticDns !== undefined) net.staticDns = String(body.staticDns).trim();
+
+  persistConfig();
+  if (config.webserver.mode === 'update') await applyWebserverBinding();
+
+  let applied = false;
+  let applyError = null;
+  if (await nmcliAvailable()) {
+    try {
+      await applyNetworkConfig(net);
+      applied = true;
+    } catch (e) {
+      applyError = e.message;
+    }
+  } else {
+    applyError = 'nmcli não disponível nesta máquina — guardado, mas não aplicado ao sistema (normal fora da Raspberry Pi).';
+  }
+
+  res.json({ status: 'ok', applied, applyError });
+});
+
+// ---------------------------------------------------------------------------
+// Servidor web de controlo — onde e com que password se acede à própria app.
+// "sacn" e "update" vinculam só ao IP dessa interface; "all" fica em 0.0.0.0
+// (todas). Se a interface escolhida não tiver IP, cai sempre para 0.0.0.0
+// como salvaguarda — nunca deve ficar completamente inacessível.
+// ---------------------------------------------------------------------------
+
+let webListeners = []; // [{server, host, port}]
+
+function stopWebListeners() {
+  for (const l of webListeners) { try { l.server.close(); } catch (e) { /* ignore */ } }
+  webListeners = [];
+}
+
+function currentWebserverAddresses() {
+  if (webListeners.length === 0) return [];
+  if (webListeners[0].host === '0.0.0.0') {
+    const port = webListeners[0].port;
+    const addrs = [];
+    for (const list of Object.values(os.networkInterfaces())) {
+      for (const a of list || []) {
+        if (a.family === 'IPv4' && !a.internal) addrs.push(`${a.address}:${port}`);
+      }
+    }
+    return addrs.length ? addrs : [`localhost:${port}`];
+  }
+  return webListeners.map((l) => `${l.host}:${l.port}`);
+}
+
+// Tenta vincular; só resolve depois de saber se o "listen" teve sucesso ou
+// falhou (o Node faz isto de forma assíncrona — verificar logo a seguir ao
+// app.listen() não chega, o servidor ainda não sabe se conseguiu).
+function startWebListener(host, port) {
+  return new Promise((resolve) => {
+    const server = app.listen(port, host);
+    let settled = false;
+    server.once('listening', () => {
+      if (settled) return;
+      settled = true;
+      console.log(`🌐 Web: http://${host}:${port}`);
+      webListeners.push({ server, host, port });
+      resolve(true);
+    });
+    server.once('error', (err) => {
+      if (settled) return;
+      settled = true;
+      console.error(`Servidor web (${host}:${port}):`, err.message);
+      try { server.close(); } catch (e) { /* ignore */ }
+      resolve(false);
+    });
+  });
+}
+
+async function applyWebserverBinding() {
+  stopWebListeners();
+  const { mode, port } = config.webserver;
+  let ok = false;
+
+  if (mode === 'sacn' && config.device.iface) {
+    ok = await startWebListener(config.device.iface, port);
+  } else if (mode === 'update' && config.updateNetwork.iface) {
+    const addrs = os.networkInterfaces()[config.updateNetwork.iface];
+    const addr = addrs?.find((a) => a.family === 'IPv4')?.address;
+    if (addr) ok = await startWebListener(addr, port);
+  } else if (mode === 'all') {
+    ok = await startWebListener('0.0.0.0', port);
+  }
+
+  // Salvaguarda: nunca deve ficar completamente inacessível.
+  if (!ok) {
+    console.warn('⚠️  Não consegui vincular à rede escolhida para o servidor web — a usar todas as redes como salvaguarda.');
+    await startWebListener('0.0.0.0', port);
+  }
+}
+
+app.put('/api/webserver', async (req, res) => {
+  const body = req.body || {};
+  const w = config.webserver;
+
+  if (body.mode !== undefined && ['sacn', 'update', 'all'].includes(body.mode)) w.mode = body.mode;
+  if (body.port !== undefined) w.port = Math.max(1, Math.min(65535, Math.round(Number(body.port)) || w.port));
+  if (body.clearPassword) w.password = '';
+  else if (body.password) w.password = String(body.password); // vazio (sem clearPassword) = manter a guardada
+
+  persistConfig();
+  await applyWebserverBinding();
+  res.json({ status: 'ok', addresses: currentWebserverAddresses() });
+});
+
+app.get('/api/webserver/status', (_req, res) => {
+  res.json({ addresses: currentWebserverAddresses() });
+});
+
+// --- Actualizar via GitHub ---
+// Requer que a pasta do projecto seja um clone git com o remote configurado
+// (não funciona se o código tiver sido copiado à mão, ex: por FileZilla).
+app.post('/api/system/update', async (_req, res) => {
+  try {
+    await execFileAsync('git', ['pull'], { cwd: __dirname });
+    await execFileAsync('npm', ['install'], { cwd: __dirname });
+  } catch (e) {
+    return res.status(500).json({ erro: 'Falhou a actualizar: ' + (e.stderr || e.message) });
+  }
+  res.json({ status: 'ok', mensagem: 'Actualizado. A tentar reiniciar via pm2...' });
+  setTimeout(() => {
+    execFile('pm2', ['restart', 'PARALELO'], (err) => {
+      if (err) console.warn('Não consegui reiniciar via pm2 — reinicia manualmente (não é usado pm2?).');
+    });
+  }, 800);
+});
+
+app.put('/api/device', async (req, res) => {
+  const { priority, iface, port, sourceName } = req.body;
   const ifaceChanged = iface !== undefined && iface !== config.device.iface;
+  const portChanged = port !== undefined && Number(port) !== config.device.port;
 
   if (priority !== undefined) config.device.priority = Math.max(1, Math.min(200, Number(priority)));
   if (iface !== undefined) config.device.iface = String(iface);
+  if (port !== undefined) config.device.port = Math.max(1, Math.min(65535, Math.round(Number(port)) || config.device.port));
   if (sourceName !== undefined) config.device.sourceName = String(sourceName).slice(0, 63);
 
   persistConfig();
 
-  if (ifaceChanged) resetNetwork();
+  if (ifaceChanged || portChanged) resetNetwork();
+  if (ifaceChanged && config.webserver.mode === 'sacn') await applyWebserverBinding();
   for (const u of new Set([...activeLayers.keys(), ...preserveBase.keys()])) pushUniverse(u);
 
   res.json(config.device);
@@ -616,10 +924,24 @@ function buildBackupWorkbook() {
   const XLSX = require('xlsx');
   const sortedPages = [...config.pages].sort((a, b) => a.order - b.order);
 
+  // Inclui as passwords Wi-Fi e do servidor web em texto simples — o
+  // ficheiro fica sensível, trata-o como tal (não partilhes à toa).
   const deviceRows = [
     { Campo: 'Prioridade sACN', Valor: config.device.priority },
-    { Campo: 'Interface', Valor: config.device.iface },
+    { Campo: 'Interface sACN', Valor: config.device.iface },
+    { Campo: 'Porta sACN', Valor: config.device.port },
     { Campo: 'Nome da fonte', Valor: config.device.sourceName },
+    { Campo: 'Servidor Web - Modo', Valor: config.webserver.mode },
+    { Campo: 'Servidor Web - Porta', Valor: config.webserver.port },
+    { Campo: 'Servidor Web - Password', Valor: config.webserver.password || '' },
+    { Campo: 'Rede Actualização - Interface', Valor: config.updateNetwork.iface },
+    { Campo: 'Rede Actualização - Modo IP', Valor: config.updateNetwork.mode },
+    { Campo: 'Rede Actualização - SSID', Valor: config.updateNetwork.ssid },
+    { Campo: 'Rede Actualização - Password', Valor: config.updateNetwork.password || '' },
+    { Campo: 'Rede Actualização - IP Estático', Valor: config.updateNetwork.staticIp },
+    { Campo: 'Rede Actualização - Máscara', Valor: config.updateNetwork.staticMask },
+    { Campo: 'Rede Actualização - Gateway', Valor: config.updateNetwork.staticGateway },
+    { Campo: 'Rede Actualização - DNS', Valor: config.updateNetwork.staticDns },
   ];
 
   // --- Cenários: só metadados (uma linha por cenário) ---
@@ -727,15 +1049,31 @@ function parseBackupWorkbook(buffer) {
   }
 
   const device = { ...config.device };
+  const webserver = { ...config.webserver };
+  const updateNetwork = { ...config.updateNetwork };
   const deviceSheet = workbook.Sheets['Dispositivo'];
   if (deviceSheet) {
     for (const row of XLSX.utils.sheet_to_json(deviceSheet, { defval: null })) {
       const campo = (row.Campo || '').toString().trim().toLowerCase();
       const valor = row.Valor;
-      if (valor === null || valor === undefined || valor === '') continue;
-      if (campo === 'prioridade sacn') device.priority = Math.max(1, Math.min(200, Math.round(Number(valor)) || config.device.priority));
-      if (campo === 'interface') device.iface = String(valor).trim();
-      if (campo === 'nome da fonte') device.sourceName = String(valor).trim().slice(0, 63);
+      if (valor === null || valor === undefined) continue;
+      const str = String(valor).trim();
+
+      if (campo === 'prioridade sacn') device.priority = Math.max(1, Math.min(200, Math.round(Number(valor)) || device.priority));
+      else if (campo === 'interface sacn') device.iface = str;
+      else if (campo === 'porta sacn') device.port = Math.max(1, Math.min(65535, Math.round(Number(valor)) || device.port));
+      else if (campo === 'nome da fonte') device.sourceName = str.slice(0, 63);
+      else if (campo === 'servidor web - modo') webserver.mode = ['sacn', 'update', 'all'].includes(str) ? str : webserver.mode;
+      else if (campo === 'servidor web - porta') webserver.port = Math.max(1, Math.min(65535, Math.round(Number(valor)) || webserver.port));
+      else if (campo === 'servidor web - password') webserver.password = str;
+      else if (campo === 'rede actualização - interface') updateNetwork.iface = str;
+      else if (campo === 'rede actualização - modo ip') updateNetwork.mode = str === 'static' ? 'static' : 'dhcp';
+      else if (campo === 'rede actualização - ssid') updateNetwork.ssid = str;
+      else if (campo === 'rede actualização - password') updateNetwork.password = str;
+      else if (campo === 'rede actualização - ip estático') updateNetwork.staticIp = str;
+      else if (campo === 'rede actualização - máscara') updateNetwork.staticMask = str;
+      else if (campo === 'rede actualização - gateway') updateNetwork.staticGateway = str;
+      else if (campo === 'rede actualização - dns') updateNetwork.staticDns = str;
     }
   }
 
@@ -835,13 +1173,17 @@ function parseBackupWorkbook(buffer) {
 
   return {
     device,
+    webserver,
+    updateNetwork,
     pages,
     patch,
     summary: { pages: pages.length, scenes: totalScenes, channels: channelCount, missingSheets },
   };
 }
 
-function applyBackupRestore(parsed) {
+// `includeNetwork`: se falso, mantém o dispositivo sACN, o servidor web e a
+// rede de actualização actuais — só substitui páginas, cenários e canais.
+async function applyBackupRestore(parsed, includeNetwork) {
   // Desliga tudo o que estiver activo — os ids de cena vão todos mudar.
   for (const sceneId of [...activeSceneIds]) deactivateScene(sceneId);
   for (const [u, set] of [...identifyChannels]) for (const ch of [...set]) stopIdentify(u, ch);
@@ -853,21 +1195,47 @@ function applyBackupRestore(parsed) {
     fs.writeFileSync(backupPath, JSON.stringify(config, null, 2));
   } catch (e) { /* não bloqueia o restauro por causa disto */ }
 
-  const ifaceChanged = parsed.device.iface !== config.device.iface;
-  config.device = parsed.device;
   config.pages = parsed.pages;
   config.patch = parsed.patch;
-  persistConfig();
-  if (ifaceChanged) resetNetwork();
+
+  let networkApplied = false;
+  let networkApplyError = null;
+
+  if (includeNetwork) {
+    const ifaceChanged = parsed.device.iface !== config.device.iface || parsed.device.port !== config.device.port;
+    config.device = parsed.device;
+    config.webserver = parsed.webserver;
+    config.updateNetwork = parsed.updateNetwork;
+
+    persistConfig();
+    if (ifaceChanged) resetNetwork();
+    await applyWebserverBinding();
+
+    if (await nmcliAvailable()) {
+      try {
+        await applyNetworkConfig(config.updateNetwork);
+        networkApplied = true;
+      } catch (e) {
+        networkApplyError = e.message;
+      }
+    } else {
+      networkApplyError = 'nmcli não disponível nesta máquina — guardado, mas não aplicado ao sistema.';
+    }
+  } else {
+    persistConfig();
+  }
+
+  return { networkApplied, networkApplyError };
 }
 
-app.post('/api/backup/restore', (req, res) => {
+app.post('/api/backup/restore', async (req, res) => {
   try {
     if (!req.body.data) return res.status(400).json({ erro: 'Nenhum ficheiro enviado' });
+    const includeNetwork = !!req.body.includeNetwork;
     const buffer = Buffer.from(req.body.data, 'base64');
     const parsed = parseBackupWorkbook(buffer);
-    applyBackupRestore(parsed);
-    res.json({ status: 'ok', ...parsed.summary });
+    const result = await applyBackupRestore(parsed, includeNetwork);
+    res.json({ status: 'ok', ...parsed.summary, includeNetwork, ...result });
   } catch (e) {
     res.status(e.status || 400).json({ erro: e.message });
   }
@@ -901,6 +1269,5 @@ app.put('/api/patch/:universe/:channel', (req, res) => {
 // --- Interface web estática ---
 app.use(express.static(path.join(__dirname, 'public')));
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`🎛️  PARALELO v${VERSION} — http://0.0.0.0:${PORT}`);
-});
+console.log(`🎛️  PARALELO v${VERSION}`);
+applyWebserverBinding();
