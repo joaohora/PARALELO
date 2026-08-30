@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Controlo sACN por linha com Prioridade</title>
+  <style>
+    body {
+      font-family: sans-serif;
+      background-color: #121212;
+      color: white;
+      text-align: center;
+      padding-top: 100px;
+    }
+
+    .botao {
+      background-color: #444;
+      color: white;
+      padding: 20px 40px;
+      font-size: 1.5rem;
+      border: none;
+      border-radius: 10px;
+      cursor: pointer;
+      margin: 10px;
+      transition: background-color 0.3s;
+    }
+
+    .botao.ativo {
+      background-color: #00c853;
+    }
+  </style>
+  <script src="presets.js"></script>
+</head>
+<body>
+
+  <button id="botao1" class="botao">Botão 1</button>
+  <button id="botao2" class="botao">Botão 2</button>
+  <button id="botaoZ" class="botao">Botão Z</button>
+
+
+
+  <script>
+    window.addEventListener('DOMContentLoaded', () => {
+      const prioridade = 100;
+
+      function configurarBotao(botaoId, comandosOriginais) {
+        const botao = document.getElementById(botaoId);
+        let ativo = false;
+
+        const comandosDesligar = comandosOriginais.map(cmd => ({
+          universo: cmd.universo,
+          canal: cmd.canal,
+          valor: 0
+        }));
+
+        botao.addEventListener('click', () => {
+          ativo = !ativo;
+          botao.classList.toggle('ativo', ativo);
+          //botao.textContent = ativo ? `${botaoId} ON` : `${botaoId} OFF`;
+
+          fetch('http://localhost:5050/sacn', {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+              comandos: ativo ? comandosOriginais : comandosDesligar,
+              prioridade,
+              ativo
+            })
+          })
+          .then(response => response.json())
+          .then(data => console.log(`Resposta de ${botaoId}:`, data))
+          .catch(error => console.error(`Erro em ${botaoId}:`, error));
+        });
+      }
+
+
+      configurarBotao('botao1', presets.botao1);
+      configurarBotao('botao2', presets.botao2);
+      configurarBotao('botaoZ', presets.botaoZ);
+    });
+  </script>
+
+</body>
+</html>

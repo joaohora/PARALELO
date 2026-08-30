@@ -1,0 +1,102 @@
+
+
+
+-- paralelo.local
+
+-- Entrar no Raspberry via ssh
+-- ssh audiovisuais01@192.168.1.108 (?)
+    - log: audiovisuais
+    - pwd: av123123
+
+--  Começar pela atualização
+    sudo apt update && sudo apt upgrade -y
+    curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+    sudo apt install -y nodejs
+
+-- instalar os modulos do node no raspberry
+    sudo apt install npm -y    
+    sudo npm install express cors sacn xlsx nodejs
+    
+-- Verifica se a instalação foi bem-sucedida:
+    node -v
+    npm -v   
+
+-- instalar o hhtp server
+    sudo npm install -g http-server
+
+-- Verificar sempre os ip do server e index, no código
+
+-- passar o codigo para dentro do raspbery com o filezilla, para uma pasta dentro do home/audiovisuais/paralelo
+
+-- é possivel que se tenha de desligar o wifi do raspberry para não confundir a saida de comandos
+	sudo nano /boot/firmware/config.txt
+	
+no final do doc acrescentar
+	dtoverlay=disable-wifi
+
+-- depois alterar o ip do eth0 
+
+	nmcli device status
+	sudo nmcli con mod "Wired connection 1" ipv4.addresses 192.168.20.34/24
+	sudo nmcli con mod "Wired connection 1" ipv4.gateway 192.168.1.254/24
+	sudo nmcli con mod "Wired connection 1" ipv4.method manual
+
+	sudo nmcli con down "Wired connection 1" && sudo nmcli con up "Wired connection 1" 
+
+	confirmar:
+	ip addr show eth0
+
+
+-- Para manter o servidor sempre activo (voltar a ligar o wifi para instalar o pack)
+	sudo npm install -g pm2      #instala o pm2
+
+-- voltar a desligar o wifi
+
+-- na pasta onde está o servidor.js:
+
+	pm2 start server.js --name PARALELO
+
+	pm2 startup
+
+	copy/paste da linha que o pm2 envia
+
+	pm2 save
+
+    (COMANDOS)
+    -- pm2 list  (para ver o que está a correr)
+    -- pm2 stop http-server   (stop)
+    -- pm2 stop node-server (stop)
+    -- pm2 restart http-server
+    -- pm2 restart node-server
+    -- pm2 delete http-server
+    -- pm2 delete node-server
+
+
+--- Para o raspbery acordar sozinho ---
+sudo -E rpi-eeprom-config --edit
+BOOT_ORDER=0xf41   (deve estar este valor
+)
+sudo rpi-eeprom-update -a
+sudo reboot
+
+
+OLD:
+=========== funcionamento ==============
+arrancar com node server.js que já monta o servidor de sacn e em simultaneo de html.
+
+falta perceber se os valores funcionam de 0 a 255 ou de 0 a 100
+
+resolver prioridade
+resolver escala - fica de o a 100 no excell
+
+************************************************
+
+
+
+
+
+
+
+
+
+

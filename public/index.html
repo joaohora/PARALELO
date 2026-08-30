@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="pt">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>PARALELO</title>
+  <link rel="stylesheet" href="css/style.css" />
+</head>
+<body>
+
+  <!-- ============================= INTRO ============================= -->
+  <section id="view-intro" class="view">
+    <div class="intro-wrap">
+      <div class="brand">
+        <span class="brand-mark"></span>
+        <h1 class="brand-name">PARALELO</h1>
+        <p class="brand-sub">Controlo de iluminação sACN</p>
+      </div>
+      <div class="intro-actions">
+        <button class="intro-btn intro-btn--play" data-nav="play">
+          <span class="intro-btn-icon">▶</span>
+          <span>PLAY</span>
+        </button>
+        <button class="intro-btn intro-btn--config" data-nav="config">
+          <span class="intro-btn-icon">⚙</span>
+          <span>CONFIG</span>
+        </button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ============================= PLAY ============================= -->
+  <section id="view-play" class="view">
+    <header class="topbar">
+      <button class="icon-btn" data-nav="intro" title="Início">⌂</button>
+      <nav id="play-pages" class="page-tabs"></nav>
+      <button class="icon-btn" data-nav="config" title="Configuração">⚙</button>
+    </header>
+    <main id="play-scenes" class="scene-grid"></main>
+  </section>
+
+  <!-- ============================= CONFIG ============================= -->
+  <section id="view-config" class="view">
+    <header class="topbar">
+      <button class="icon-btn" data-nav="intro" title="Início">⌂</button>
+      <h2 class="topbar-title">Configuração</h2>
+      <button class="icon-btn" data-nav="play" title="Play">▶</button>
+    </header>
+
+    <main class="config-layout">
+      <aside class="config-sidebar">
+        <section class="panel">
+          <h3 class="panel-title">Dispositivo</h3>
+          <label class="field">
+            <span>Prioridade sACN</span>
+            <input id="device-priority" type="number" min="1" max="200" />
+          </label>
+          <label class="field">
+            <span>Interface (IP)</span>
+            <input id="device-iface" type="text" placeholder="192.168.20.210" />
+          </label>
+          <label class="field">
+            <span>Nome da fonte</span>
+            <input id="device-sourcename" type="text" maxlength="63" />
+          </label>
+          <button id="device-save" class="btn btn--accent">Guardar dispositivo</button>
+        </section>
+
+        <section class="panel">
+          <h3 class="panel-title">Páginas</h3>
+          <ul id="page-list" class="page-list"></ul>
+          <button id="page-add" class="btn btn--ghost">+ Página</button>
+        </section>
+      </aside>
+
+      <div class="config-main">
+        <div id="page-editor" class="panel page-editor hidden">
+          <div class="page-editor-head">
+            <input id="page-name" class="input-inline" type="text" />
+            <label class="switch">
+              <input id="page-exclusive" type="checkbox" />
+              <span>Exclusivo (só um cenário activo de cada vez)</span>
+            </label>
+            <button id="page-delete" class="btn btn--danger btn--sm">Apagar página</button>
+          </div>
+          <div id="scene-list" class="scene-list"></div>
+          <button id="scene-add" class="btn btn--ghost">+ Cenário</button>
+        </div>
+        <p id="config-empty" class="empty-hint">Cria uma página para começar.</p>
+      </div>
+    </main>
+  </section>
+
+  <!-- ===================== EDITOR DE CENÁRIO (modal) ==================== -->
+  <div id="scene-modal" class="modal hidden">
+    <div class="modal-card">
+      <div class="modal-head">
+        <input id="scene-name" class="input-inline input-inline--lg" type="text" />
+        <button id="scene-modal-close" class="icon-btn">✕</button>
+      </div>
+      <label class="switch">
+        <input id="scene-preserve" type="checkbox" />
+        <span>Preservar canais não configurados (ler o universo antes de actuar)</span>
+      </label>
+
+      <div id="universe-blocks" class="universe-blocks"></div>
+      <button id="universe-add" class="btn btn--ghost">+ Universo</button>
+
+      <div class="modal-actions">
+        <button id="scene-delete" class="btn btn--danger">Apagar cenário</button>
+        <button id="scene-save" class="btn btn--accent">Guardar cenário</button>
+      </div>
+    </div>
+  </div>
+
+  <footer class="app-footer">
+    <span id="footer-version">PARALELO</span>
+  </footer>
+
+  <script src="js/app.js"></script>
+  <script src="js/config.js"></script>
+</body>
+</html>

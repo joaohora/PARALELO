@@ -1,0 +1,22 @@
+{
+  "device": {
+    "priority": 100,
+    "iface": "192.168.20.210",
+    "sourceName": "PARALELO"
+  },
+  "pages": [
+    {
+      "id": "page-geral",
+      "name": "Geral",
+      "exclusive": false,
+      "order": 0,
+      "scenes": [
+        { "id": "scene-show", "name": "Show", "order": 0, "preserveOthers": false, "channels": {} },
+        { "id": "scene-night", "name": "Night", "order": 1, "preserveOthers": false, "channels": {} },
+        { "id": "scene-day", "name": "Day", "order": 2, "preserveOthers": false, "channels": {} },
+        { "id": "scene-rehearsal", "name": "Rehearsal", "order": 3, "preserveOthers": false, "channels": {} },
+        { "id": "scene-servico", "name": "Serviço", "order": 4, "preserveOthers": false, "channels": {} }
+      ]
+    }
+  ]
+}
