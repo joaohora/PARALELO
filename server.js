@@ -109,7 +109,16 @@ const subscribedUniverses = new Set();
 function getLiveState(universe) {
   const seenAt = liveStateSeenAt.get(universe);
   if (!seenAt || Date.now() - seenAt > LIVE_STATE_STALE_MS) return {};
-  return liveState.get(universe) || {};
+  const raw = liveState.get(universe) || {};
+  // Um canal a 0 tem exactamente o mesmo efeito que um canal ausente (o
+  // envio final trata os dois da mesma forma) — filtrar aqui mantém as
+  // fotografias (preservar canais, identificar, captura) leves e legíveis
+  // em vez de arrastarem centenas de entradas a zero sem qualquer efeito.
+  const out = {};
+  for (const [ch, val] of Object.entries(raw)) {
+    if (val > 0) out[ch] = val;
+  }
+  return out;
 }
 
 // --- Identificar ("olho"): pisca um canal 0↔255 a 1Hz, independente de
@@ -140,11 +149,24 @@ function createReceiver() {
     liveStateSeenAt.set(u, Date.now());
     if (!liveState.has(u)) liveState.set(u, {});
     const store = liveState.get(u);
-    const payload = pkt.payload;
-    for (const ch of Object.keys(payload)) {
-      // A biblioteca sacn descodifica sempre em escala 0-100; convertemos
-      // de volta para 0-255 para manter tudo internamente em raw DMX.
-      store[ch] = Math.max(0, Math.min(255, Math.round(payload[ch] * 2.55)));
+
+    // pkt.payload (a versão "conveniente" da biblioteca) corta em silêncio
+    // qualquer canal a 0 — não dá para distinguir "voltou a 0" de "nunca
+    // foi enviado". Por isso lemos o buffer bruto do pacote directamente
+    // (já em 0-255, sem a conversão de escala que o objectify() aplica),
+    // que tem sempre TODOS os canais que a fonte transmitiu, incluindo os
+    // que estão deliberadamente a 0 — é a única forma de um fader posto a
+    // zero apagar o valor antigo em vez de o deixar preso para sempre.
+    const buf = pkt.payloadAsBuffer;
+    if (buf) {
+      for (let i = 0; i < buf.length && i < 512; i++) {
+        store[i + 1] = buf[i];
+      }
+    } else {
+      const payload = pkt.payload;
+      for (const ch of Object.keys(payload)) {
+        store[ch] = Math.max(0, Math.min(255, Math.round(payload[ch] * 2.55)));
+      }
     }
   });
   receiver.on('error', (err) => console.error('Receiver sACN:', err.message));
@@ -946,12 +968,8 @@ app.get('/api/live', async (req, res) => {
 
   const result = {};
   for (const u of universes) {
-    const st = getLiveState(u);
-    const nonZero = {};
-    for (const [ch, val] of Object.entries(st)) {
-      if (val > 0) nonZero[ch] = val;
-    }
-    if (Object.keys(nonZero).length) result[u] = nonZero;
+    const st = getLiveState(u); // já só traz canais > 0
+    if (Object.keys(st).length) result[u] = st;
   }
   res.json({ universes: result });
 });
