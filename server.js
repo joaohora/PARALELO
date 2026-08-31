@@ -99,11 +99,26 @@ const preserveActiveCount = new Map(); // universe -> nº de cenas preserve acti
 const activeSceneIds = new Set();
 const sceneLevels = new Map(); // sceneId -> nível 0-1 (fader "premir e segurar")
 const liveState = new Map(); // universe -> {channel:value} (última leitura externa)
+const liveStateSeenAt = new Map(); // universe -> timestamp do último pacote externo recebido
+const LIVE_STATE_STALE_MS = 3000; // sem pacotes há mais tempo que isto = fonte desapareceu, não é "ao vivo"
 const subscribedUniverses = new Set();
+
+// Estado externo actual de um universo, ou {} se a fonte parou de emitir
+// (nenhum pacote recebido há mais de LIVE_STATE_STALE_MS) — evita "canais
+// fantasma" que ficavam presos com o último valor visto para sempre.
+function getLiveState(universe) {
+  const seenAt = liveStateSeenAt.get(universe);
+  if (!seenAt || Date.now() - seenAt > LIVE_STATE_STALE_MS) return {};
+  return liveState.get(universe) || {};
+}
 
 // --- Identificar ("olho"): pisca um canal 0↔255 a 1Hz, independente de
 // qualquer cena, para se saber que máquina física corresponde a um canal.
+// Ao contrário do Solo, PRESERVA tudo o resto do universo (lê o estado
+// actual antes de começar a piscar), tal como uma cena com "preservar
+// canais" — só o Solo é que apaga tudo o resto de propósito.
 const identifyChannels = new Map(); // universe -> Set<channel>
+const identifyBase = new Map(); // universe -> {channel:value} snapshot capturado ao começar a piscar
 const identifyTimeouts = new Map(); // "universe:channel" -> Timeout (paragem automática de segurança)
 const IDENTIFY_AUTO_STOP_MS = 60000;
 let blinkPhase = false;
@@ -122,6 +137,7 @@ function createReceiver() {
   receiver.on('packet', (pkt) => {
     if (pkt.sourceName === config.device.sourceName) return; // ignora o nosso próprio tráfego
     const u = pkt.universe;
+    liveStateSeenAt.set(u, Date.now());
     if (!liveState.has(u)) liveState.set(u, {});
     const store = liveState.get(u);
     const payload = pkt.payload;
@@ -173,11 +189,12 @@ function composeUniverseOutput(universe) {
     return out;
   }
 
-  // A base (snapshot "ao vivo" para cenas com preserveOthers) só preenche os
-  // canais que NENHUMA cena activa configura. Entre cenas activas que
-  // configuram o mesmo canal, aplica-se HTP — mas uma cena configurada
-  // vence sempre a base, mesmo que o valor da base seja mais alto.
-  const base = preserveBase.get(universe) || {};
+  // A base (snapshot "ao vivo" para cenas com preserveOthers, ou para o
+  // "identificar" a piscar) só preenche os canais que NENHUMA cena activa
+  // configura. Entre cenas activas que configuram o mesmo canal, aplica-se
+  // HTP — mas uma cena configurada vence sempre a base, mesmo que o valor
+  // da base seja mais alto.
+  const base = { ...(preserveBase.get(universe) || {}), ...(identifyBase.get(universe) || {}) };
   const layerMerged = {};
   const layers = activeLayers.get(universe);
   if (layers) {
@@ -273,7 +290,7 @@ async function activateScene(sceneId, level = 1) {
   const preSnapshot = new Map();
   if (scene.preserveOthers) {
     for (const u of universes) {
-      preSnapshot.set(u, { ...(liveState.get(u) || {}), ...composeUniverseOutput(u) });
+      preSnapshot.set(u, { ...getLiveState(u), ...composeUniverseOutput(u) });
     }
   }
 
@@ -368,7 +385,20 @@ function stopBlinkTimerIfIdle() {
   }
 }
 
-function startIdentify(universe, channel) {
+async function startIdentify(universe, channel) {
+  const wasEmpty = !identifyChannels.has(universe) || identifyChannels.get(universe).size === 0;
+
+  if (wasEmpty) {
+    // Primeiro canal a piscar neste universo: lê o que lá está agora
+    // (tráfego externo + o que as nossas próprias cenas já estejam a
+    // emitir) para o preservar enquanto o "olho" estiver ligado. Se for a
+    // primeira vez que ouvimos este universo, dá um instante ao Receiver.
+    const firstSubscribe = !subscribedUniverses.has(universe);
+    subscribeReceiver(universe);
+    if (firstSubscribe) await new Promise((r) => setTimeout(r, 350));
+    identifyBase.set(universe, { ...getLiveState(universe), ...composeUniverseOutput(universe) });
+  }
+
   if (!identifyChannels.has(universe)) identifyChannels.set(universe, new Set());
   identifyChannels.get(universe).add(channel);
   ensureBlinkTimer();
@@ -383,7 +413,10 @@ function stopIdentify(universe, channel) {
   const set = identifyChannels.get(universe);
   if (set) {
     set.delete(channel);
-    if (set.size === 0) identifyChannels.delete(universe);
+    if (set.size === 0) {
+      identifyChannels.delete(universe);
+      identifyBase.delete(universe);
+    }
   }
   const key = `${universe}:${channel}`;
   clearTimeout(identifyTimeouts.get(key));
@@ -825,12 +858,12 @@ app.post('/api/scenes/:id/level', async (req, res) => {
   res.json(statusPayload());
 });
 
-app.post('/api/identify/:universe/:channel', (req, res) => {
+app.post('/api/identify/:universe/:channel', async (req, res) => {
   const universe = Math.round(Number(req.params.universe));
   const channel = Math.round(Number(req.params.channel));
   if (!Number.isFinite(universe) || universe < 1 || universe > 63999) return res.status(400).json({ erro: 'Universo inválido' });
   if (!Number.isFinite(channel) || channel < 1 || channel > 512) return res.status(400).json({ erro: 'Canal inválido' });
-  if (req.body.active) startIdentify(universe, channel);
+  if (req.body.active) await startIdentify(universe, channel);
   else stopIdentify(universe, channel);
   res.json(statusPayload());
 });
@@ -879,13 +912,16 @@ app.get('/api/status', (_req, res) => {
   res.json(statusPayload());
 });
 
-// Universos "conhecidos": referenciados por alguma cena, com patch (Excel)
-// importado, ou já subscritos anteriormente — é isto que "todos os
-// universos" varre por omissão, sem precisar de percorrer o espaço inteiro
-// 1-63999. `extra` permite ao editor incluir universos que só existem no
-// rascunho ainda por gravar (ex: um bloco "+ Universo" acabado de criar).
+// Universos "conhecidos": um intervalo generoso varrido sempre (cobre
+// praticamente qualquer venue sem teres de indicar nada), mais os
+// referenciados por alguma cena, patch (Excel) importado, já subscritos
+// anteriormente, ou passados em `extra` (ex: um bloco "+ Universo" ainda
+// por gravar no editor).
+const CAPTURE_SCAN_RANGE = 256; // universos 1..N sempre incluídos na captura "todos os universos"
+
 function knownUniverses(extra = []) {
   const set = new Set(subscribedUniverses);
+  for (let u = 1; u <= CAPTURE_SCAN_RANGE; u++) set.add(u);
   for (const page of config.pages) {
     for (const scene of page.scenes) {
       for (const u of Object.keys(scene.channels)) set.add(Number(u));
@@ -910,7 +946,7 @@ app.get('/api/live', async (req, res) => {
 
   const result = {};
   for (const u of universes) {
-    const st = liveState.get(u) || {};
+    const st = getLiveState(u);
     const nonZero = {};
     for (const [ch, val] of Object.entries(st)) {
       if (val > 0) nonZero[ch] = val;
