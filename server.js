@@ -246,10 +246,36 @@ function scaleChannels(chMap, level) {
   return out;
 }
 
-function activateScene(sceneId, level = 1) {
+async function activateScene(sceneId, level = 1) {
   const found = findScene(sceneId);
   if (!found) return;
   const { page, scene } = found;
+
+  if (activeSceneIds.has(sceneId)) return;
+
+  const universes = affectedUniverses(scene);
+
+  // "Preservar canais": se algum destes universos nunca foi ouvido antes,
+  // o Receiver ainda não teve tempo de apanhar tráfego externo nenhum —
+  // dá-lhe um instante antes de tirar a fotografia, senão a primeira
+  // activação perde sempre o que uma consola externa estiver a emitir.
+  if (scene.preserveOthers) {
+    const firstSubscribe = universes.filter((u) => !subscribedUniverses.has(u));
+    for (const u of universes) subscribeReceiver(u);
+    if (firstSubscribe.length) await new Promise((r) => setTimeout(r, 350));
+  }
+
+  // Captura o que está composto AGORA em cada universo — antes de desligar
+  // o que o modo exclusivo vai desligar — porque isso inclui o que as
+  // NOSSAS PRÓPRIAS cenas estão a emitir neste momento (ex: a cena que
+  // esta vai substituir). O liveState só vê tráfego externo (outras
+  // consolas); sozinho não chega para este caso.
+  const preSnapshot = new Map();
+  if (scene.preserveOthers) {
+    for (const u of universes) {
+      preSnapshot.set(u, { ...(liveState.get(u) || {}), ...composeUniverseOutput(u) });
+    }
+  }
 
   if (page.exclusive) {
     for (const other of page.scenes) {
@@ -259,17 +285,15 @@ function activateScene(sceneId, level = 1) {
     }
   }
 
-  if (activeSceneIds.has(sceneId)) return;
-
   sceneLevels.set(sceneId, level);
 
-  for (const u of affectedUniverses(scene)) {
+  for (const u of universes) {
     subscribeReceiver(u);
 
     if (scene.preserveOthers) {
       preserveActiveCount.set(u, (preserveActiveCount.get(u) || 0) + 1);
       if (!preserveBase.has(u)) {
-        preserveBase.set(u, { ...(liveState.get(u) || {}) });
+        preserveBase.set(u, preSnapshot.get(u) || {});
       }
     }
 
@@ -311,14 +335,14 @@ function deactivateScene(sceneId) {
 // "premir e segurar" no Play. Se a cena ainda não estiver activa, activa-a
 // já nesse nível (permite arrastar o fader a partir do momento em que
 // ultrapassa os 2s de espera).
-function setSceneLevel(sceneId, level) {
+async function setSceneLevel(sceneId, level) {
   const found = findScene(sceneId);
   if (!found) return;
   const { scene } = found;
   const clamped = Math.max(0, Math.min(1, level));
 
   if (!activeSceneIds.has(sceneId)) {
-    activateScene(sceneId, clamped);
+    await activateScene(sceneId, clamped);
     return;
   }
 
@@ -756,7 +780,7 @@ app.post('/api/pages/:pageId/scenes', (req, res) => {
   res.json(scene);
 });
 
-app.put('/api/scenes/:id', (req, res) => {
+app.put('/api/scenes/:id', async (req, res) => {
   const found = findScene(req.params.id);
   if (!found) return res.status(404).json({ erro: 'Cenário não encontrado' });
   const { scene } = found;
@@ -770,7 +794,7 @@ app.put('/api/scenes/:id', (req, res) => {
   if (req.body.channels !== undefined) scene.channels = sanitizeChannels(req.body.channels);
 
   persistConfig();
-  if (wasActive) activateScene(scene.id);
+  if (wasActive) await activateScene(scene.id);
   res.json(scene);
 });
 
@@ -784,20 +808,20 @@ app.delete('/api/scenes/:id', (req, res) => {
   res.json({ status: 'ok' });
 });
 
-app.post('/api/scenes/:id/activate', (req, res) => {
+app.post('/api/scenes/:id/activate', async (req, res) => {
   const found = findScene(req.params.id);
   if (!found) return res.status(404).json({ erro: 'Cenário não encontrado' });
-  if (req.body.active) activateScene(found.scene.id);
+  if (req.body.active) await activateScene(found.scene.id);
   else deactivateScene(found.scene.id);
   res.json(statusPayload());
 });
 
-app.post('/api/scenes/:id/level', (req, res) => {
+app.post('/api/scenes/:id/level', async (req, res) => {
   const found = findScene(req.params.id);
   if (!found) return res.status(404).json({ erro: 'Cenário não encontrado' });
   const level = Number(req.body.level);
   if (!Number.isFinite(level)) return res.status(400).json({ erro: 'Nível inválido' });
-  setSceneLevel(found.scene.id, level);
+  await setSceneLevel(found.scene.id, level);
   res.json(statusPayload());
 });
 
