@@ -620,6 +620,19 @@ button.solo-btn.soloing {
 
 .capture-toolbar .btn { width: auto; flex: 1; }
 
+.capture-toolbar .btn.capture-live-active {
+  background: rgba(34, 224, 214, 0.12);
+  border-color: var(--accent);
+  border-style: solid;
+  color: var(--accent);
+  animation: capture-live-pulse 1.6s ease-in-out infinite;
+}
+
+@keyframes capture-live-pulse {
+  0%, 100% { box-shadow: 0 0 0 rgba(34, 224, 214, 0); }
+  50% { box-shadow: 0 0 12px rgba(34, 224, 214, 0.45); }
+}
+
 .capture-extra-input {
   width: 110px;
   background: var(--bg-raised);

@@ -523,6 +523,7 @@ function openSceneModal(scene) {
 function closeSceneModal() {
   draft = null;
   document.getElementById('scene-modal').classList.add('hidden');
+  stopCaptureAutoRefresh();
   stopAllLiveTests(); // não deixar canais a piscar ou em solo depois de sair do editor
 }
 
@@ -623,29 +624,53 @@ function buildChannelRow(universeKey, chKey, value) {
 }
 
 // ------------------------------------------------------- Captura ao vivo
+//
+// Continua a actualizar sozinha (não é uma fotografia única): um valor que
+// acabaste de mudar no teu equipamento pode não ter chegado ainda no exacto
+// instante em que clicaste — em vez de teres de voltar a clicar, o painel
+// vai buscar de novo a cada segundo até fechares o cenário ou importares.
 
-document.getElementById('scene-capture').addEventListener('click', async () => {
-  if (!draft) return;
+let captureRefreshTimer = null;
+const captureSelections = new Map(); // "u:ch" -> boolean (mantém a tua escolha entre actualizações)
+
+function stopCaptureAutoRefresh() {
+  if (captureRefreshTimer) {
+    clearInterval(captureRefreshTimer);
+    captureRefreshTimer = null;
+  }
   const btn = document.getElementById('scene-capture');
+  if (btn) { btn.textContent = 'Capturar ao vivo (todos os universos)'; btn.classList.remove('capture-live-active'); }
+}
+
+async function refreshCapturePanel() {
+  if (!draft) { stopCaptureAutoRefresh(); return; }
   const extraInput = document.getElementById('scene-capture-extra');
   const extras = new Set(Object.keys(draft.channels).map(Number));
   if (extraInput.value) extras.add(Number(extraInput.value));
-  btn.disabled = true;
   try {
     const res = await api.get(`/api/live?extra=${[...extras].join(',')}`);
     renderCapturePanel(res.universes);
-  } finally {
-    btn.disabled = false;
-  }
+  } catch (e) { /* falha isolada — a próxima ronda tenta outra vez */ }
+}
+
+document.getElementById('scene-capture').addEventListener('click', () => {
+  if (!draft) return;
+  if (captureRefreshTimer) { stopCaptureAutoRefresh(); return; } // 2º clique pára
+
+  captureSelections.clear();
+  const btn = document.getElementById('scene-capture');
+  btn.textContent = '● A vigiar ao vivo… (clica para parar)';
+  btn.classList.add('capture-live-active');
+  refreshCapturePanel();
+  captureRefreshTimer = setInterval(refreshCapturePanel, 1000);
 });
 
 function renderCapturePanel(universes) {
   const container = document.getElementById('scene-capture-panel');
-  container.innerHTML = '';
   const universeKeys = Object.keys(universes).sort((a, b) => Number(a) - Number(b));
 
   if (!universeKeys.length) {
-    container.innerHTML = '<p class="capture-empty">Nenhum canal activo detectado nos universos verificados.</p>';
+    container.innerHTML = '<p class="capture-empty">Nenhum canal activo detectado ainda — a continuar a vigiar…</p>';
     return;
   }
 
@@ -661,12 +686,16 @@ function renderCapturePanel(universes) {
     Object.entries(universes[u])
       .sort((a, b) => Number(a[0]) - Number(b[0]))
       .forEach(([ch, val]) => {
+        const key = `${u}:${ch}`;
+        if (!captureSelections.has(key)) captureSelections.set(key, true); // seleccionado por omissão
+        const checked = captureSelections.get(key);
+
         const label = patchLabel(u, ch);
         const inputId = `cap-${u}-${ch}`;
         const chip = document.createElement('div');
         chip.className = 'capture-chip';
         chip.innerHTML =
-          `<input type="checkbox" checked id="${inputId}" data-u="${u}" data-ch="${ch}" data-val="${val}" />` +
+          `<input type="checkbox" ${checked ? 'checked' : ''} id="${inputId}" data-u="${u}" data-ch="${ch}" data-val="${val}" />` +
           `<label for="${inputId}">CH ${ch} = ${val}${label ? ` <span class="capture-chip-label">${escapeHtml(label)}</span>` : ''}</label>`;
         chip.appendChild(buildIdentifyButton(Number(u), Number(ch)));
         chip.appendChild(buildSoloButton(Number(u), Number(ch)));
@@ -682,8 +711,14 @@ function renderCapturePanel(universes) {
   importBtn.textContent = 'Importar seleccionados';
   wrap.appendChild(importBtn);
 
+  container.innerHTML = '';
   container.appendChild(wrap);
 }
+
+document.getElementById('scene-capture-panel').addEventListener('change', (e) => {
+  if (!e.target.matches('input[type="checkbox"][data-u]')) return;
+  captureSelections.set(`${e.target.dataset.u}:${e.target.dataset.ch}`, e.target.checked);
+});
 
 document.getElementById('scene-capture-panel').addEventListener('click', (e) => {
   if (!draft || e.target.id !== 'scene-capture-import') return;
@@ -694,6 +729,8 @@ document.getElementById('scene-capture-panel').addEventListener('click', (e) => 
     if (!draft.channels[u]) draft.channels[u] = {};
     draft.channels[u][ch] = Number(cb.dataset.val);
   });
+  stopCaptureAutoRefresh();
+  captureSelections.clear();
   panel.innerHTML = '';
   renderUniverseBlocks();
 });
