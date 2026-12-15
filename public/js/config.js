@@ -397,19 +397,33 @@ document.getElementById('update-network-save').addEventListener('click', async (
 });
 
 document.getElementById('system-update').addEventListener('click', async () => {
-  if (!confirm('Isto corre "git pull" + "npm install" e tenta reiniciar a app (via pm2). Continuar?')) return;
+  if (!confirm('Isto vai buscar a última versão ao GitHub, aplicá-la e reiniciar a app. A ligação pode cair por instantes durante o reinício. Continuar?')) return;
 
   const btn = document.getElementById('system-update');
   const resultEl = document.getElementById('system-update-result');
   btn.disabled = true;
-  resultEl.classList.add('hidden');
+  resultEl.classList.remove('hidden');
+  resultEl.textContent = 'A actualizar… (a descarregar do GitHub, aguarda)';
   try {
     const res = await api.post('/api/system/update', {});
-    resultEl.textContent = res.mensagem || 'Actualizado.';
+    resultEl.textContent = (res.mensagem || 'Actualizado.') + ' A confirmar nova versão…';
+    // A app está a reiniciar: sondar a versão até voltar a responder.
+    let confirmed = false;
+    for (let i = 0; i < 15; i++) {
+      await new Promise((r) => setTimeout(r, 2000));
+      try {
+        const v = await api.get('/api/version');
+        resultEl.textContent = `Actualizado para v${v.version} · ${v.date}. Pronto.`;
+        const footer = document.getElementById('footer-version');
+        if (footer) footer.textContent = `PARALELO v${v.version} · ${v.date}`;
+        confirmed = true;
+        break;
+      } catch (_) { /* ainda a reiniciar */ }
+    }
+    if (!confirmed) resultEl.textContent = 'Actualizado e a reiniciar. Recarrega a página dentro de momentos.';
   } catch (e) {
     resultEl.textContent = 'Erro ao actualizar: ' + e.message;
   } finally {
-    resultEl.classList.remove('hidden');
     btn.disabled = false;
   }
 });

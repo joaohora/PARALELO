@@ -750,20 +750,80 @@ app.get('/api/webserver/status', (_req, res) => {
   res.json({ addresses: currentWebserverAddresses() });
 });
 
-// --- Actualizar via GitHub ---
-// Requer que a pasta do projecto seja um clone git com o remote configurado
-// (não funciona se o código tiver sido copiado à mão, ex: por FileZilla).
-app.post('/api/system/update', async (_req, res) => {
+// --- Actualizar via GitHub (sem clone git nem terminal) ---
+// Descarrega o tar.gz do repositório, aplica só os ficheiros de código e
+// reinicia. NÃO toca em data/ (configuração, páginas, cenários), node_modules
+// nem presets.xlsx. Corre "npm install" apenas se as dependências mudarem.
+// Requer que a rede de actualização (com internet) esteja ligada.
+const REPO_TARBALL = 'https://codeload.github.com/joaohora/PARALELO/tar.gz/refs/heads/main';
+const UPDATE_CODE_ITEMS = ['server.js', 'version.json', 'package.json', 'package-lock.json', 'public'];
+
+async function downloadFile(url, dest) {
   try {
-    await execFileAsync('git', ['pull'], { cwd: __dirname });
-    await execFileAsync('npm', ['install'], { cwd: __dirname });
+    await execFileAsync('curl', ['-fsSL', '--max-time', '120', '-o', dest, url]);
   } catch (e) {
-    return res.status(500).json({ erro: 'Falhou a actualizar: ' + (e.stderr || e.message) });
+    if (e.code === 'ENOENT') {
+      await execFileAsync('wget', ['-q', '--timeout=120', '-O', dest, url]); // sem curl, tenta wget
+    } else {
+      throw e;
+    }
   }
-  res.json({ status: 'ok', mensagem: 'Actualizado. A tentar reiniciar via pm2...' });
+}
+
+app.post('/api/system/update', async (_req, res) => {
+  const tmp = path.join(os.tmpdir(), 'paralelo-update-' + Date.now());
+  try {
+    fs.mkdirSync(tmp, { recursive: true });
+    const tarball = path.join(tmp, 'src.tar.gz');
+
+    // 1. Descarregar do GitHub
+    await downloadFile(REPO_TARBALL, tarball);
+
+    // 2. Extrair
+    await execFileAsync('tar', ['-xzf', tarball, '-C', tmp]);
+    const sub = fs.readdirSync(tmp).find((d) => {
+      try { return fs.statSync(path.join(tmp, d)).isDirectory(); } catch (_) { return false; }
+    });
+    if (!sub) throw new Error('Arquivo descarregado sem pasta de código.');
+    const srcDir = path.join(tmp, sub);
+    if (!fs.existsSync(path.join(srcDir, 'server.js'))) {
+      throw new Error('O arquivo descarregado não parece ser o PARALELO.');
+    }
+
+    // 3. As dependências mudaram? (decide se corre npm install)
+    const readOrNull = (p) => { try { return fs.readFileSync(p, 'utf8'); } catch (_) { return null; } };
+    const depsChanged =
+      readOrNull(path.join(srcDir, 'package-lock.json')) !== readOrNull(path.join(__dirname, 'package-lock.json'));
+
+    // 4. Aplicar o código de forma atómica (preserva data/, node_modules, presets.xlsx)
+    for (const item of UPDATE_CODE_ITEMS) {
+      const from = path.join(srcDir, item);
+      if (!fs.existsSync(from)) continue;
+      const to = path.join(__dirname, item);
+      const stage = to + '.update-tmp';
+      await execFileAsync('rm', ['-rf', stage]);
+      await execFileAsync('cp', ['-a', from, stage]);
+      await execFileAsync('rm', ['-rf', to]);
+      fs.renameSync(stage, to);
+    }
+
+    // 5. npm install só se as dependências mudaram (precisa de internet, que já temos)
+    if (depsChanged) {
+      await execFileAsync('npm', ['install', '--no-audit', '--no-fund'], { cwd: __dirname });
+    }
+  } catch (e) {
+    execFile('rm', ['-rf', tmp], () => {});
+    const msg = (e.stderr || e.message || '').toString().trim();
+    return res.status(500).json({
+      erro: 'Falhou a actualizar: ' + msg + ' — confirma que a rede de actualização (com internet) está ligada.',
+    });
+  }
+  execFile('rm', ['-rf', tmp], () => {});
+
+  res.json({ status: 'ok', mensagem: 'Actualizado. A reiniciar a app...' });
   setTimeout(() => {
     execFile('pm2', ['restart', 'PARALELO'], (err) => {
-      if (err) console.warn('Não consegui reiniciar via pm2 — reinicia manualmente (não é usado pm2?).');
+      if (err) console.warn('Não consegui reiniciar via pm2 — o código novo já está em disco, reinicia a app para o aplicar.');
     });
   }, 800);
 });
