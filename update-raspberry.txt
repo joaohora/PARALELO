@@ -1,0 +1,89 @@
+ACTUALIZAR A RASPBERRY PI (PARALELO) — sem internet na Pi
+============================================================
+
+A Pi não tem internet. Vamos usar o caminho mais directo: um .zip com o
+projecto completo (código + a tua configuração real), que copias para o
+PC do AnyDesk e depois envias à Pi por FileZilla.
+
+Já está pronto em:
+   /Users/jhora/Documents/VSCODE/PARALELO-completo.zip   (64KB)
+
+Não tem node_modules (a Pi já tem esse, vamos reaproveitar) nem .git —
+só o que é preciso.
+
+
+PASSO 1 — Levar o .zip até ao PC do AnyDesk
+---------------------------------------------------------
+Usa a transferência de ficheiros do próprio AnyDesk (normalmente um
+ícone de pasta / "Transferir ficheiros" na barra de ferramentas da
+sessão) para enviar o PARALELO-completo.zip deste Mac para o Ambiente
+de Trabalho do PC remoto.
+
+Se o teu AnyDesk não tiver essa opção à mão, alternativa: envia o
+.zip para ti próprio por qualquer serviço que já uses (ex: um mail
+com anexo, Google Drive, etc.) e descarrega-o no PC remoto.
+
+No PC remoto, extrai o .zip (botão direito -> "Extrair tudo...").
+Isto cria uma pasta "PARALELO-completo".
+
+
+PASSO 2 — Transferir para a Pi (FileZilla, como já fazes)
+---------------------------------------------------------
+1. Liga o FileZilla à Pi (mesmo servidor e credenciais de sempre).
+
+2. Cria uma pasta nova na Pi chamada: paralelo-novo
+   (dentro de /home/audiovisuais/)
+
+3. Envia o CONTEÚDO da pasta "PARALELO-completo" (tudo, incluindo a
+   pasta "data" com o config.json) para dentro de paralelo-novo.
+
+
+PASSO 3 — Na Pi, pelo terminal SSH / VS Code
+---------------------------------------------------------
+Corre estes comandos um a um:
+
+cd /home/audiovisuais
+
+ls paralelo/node_modules | head -5
+
+(confirma que aparecem nomes tipo express, cors, sacn, xlsx — se a
+pasta "paralelo" antiga já não existir ou não tiver node_modules,
+pára aqui e diz-me)
+
+cp -r paralelo/node_modules paralelo-novo/node_modules
+
+mv paralelo paralelo-antigo-backup
+
+mv paralelo-novo paralelo
+
+cd paralelo
+
+pm2 restart PARALELO
+
+pm2 save
+
+
+PASSO 4 — Confirmar que correu bem
+---------------------------------------------------------
+pm2 status
+pm2 logs PARALELO --lines 20
+
+Depois abre a app no browser — deve mostrar a versão nova no rodapé,
+e as tuas páginas/cenários todos lá (GERAL com Show/Night/Day/etc.,
+REGIES com VÍDEO/SOM).
+
+Se nos logs aparecer algo como "Cannot find module 'xlsx'" (ou outro
+módulo), é sinal de que faltava algo no node_modules antigo — nesse
+caso, com internet na Pi, corre:
+
+   cd /home/audiovisuais/paralelo
+   npm install
+
+
+SE ALGO CORRER MAL — reverter para a versão antiga
+---------------------------------------------------------
+pm2 stop PARALELO
+mv paralelo paralelo-com-problema
+mv paralelo-antigo-backup paralelo
+cd paralelo
+pm2 restart PARALELO
