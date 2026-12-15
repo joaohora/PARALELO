@@ -269,7 +269,11 @@ function pushUniverse(universe) {
   };
   send();
   if (!universeIntervals.has(universe)) {
-    universeIntervals.set(universe, setInterval(send, 1000));
+    // 40 Hz (25 ms): ritmo normal do sACN. A 1 Hz, perder 2-3 pacotes seguidos
+    // (reconvergência do anel, re-subscribe IGMP, rajada) ultrapassava o timeout
+    // de perda de fonte de 2,5 s do E1.31 e o gateway largava este backup de
+    // prioridade 150, caindo na consola e voltando a assumir — o entra-e-sai.
+    universeIntervals.set(universe, setInterval(send, 25));
   }
 }
 
