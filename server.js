@@ -139,6 +139,21 @@ const soloChannels = new Map(); // universe -> Set<channel>
 const soloTimeouts = new Map(); // "universe:channel" -> Timeout (paragem automática de segurança)
 const SOLO_AUTO_STOP_MS = 60000;
 
+// --- Teste de canais (Play > TESTE): força os canais escolhidos a um nível,
+// independente de qualquer página/cena. PRESERVA o resto do universo, e não
+// com uma fotografia fixa: o que a consola (ou outra fonte externa) está a
+// emitir continua a passar AO VIVO enquanto o teste dura, e as nossas cenas
+// activas também. Se a fonte externa parar, mantém os últimos valores vistos
+// (o PARALELO é o backup). Não se liberta sozinho — só à mão.
+const testChannels = new Map(); // universe -> Map<channel, valor 0-255>
+const testBase = new Map(); // universe -> últimos valores externos vistos
+// Valor especial no testChannels: o canal alterna 0↔100% a cada segundo.
+// A fase sai do relógio (segundo par = aceso) para a interface piscar em
+// sincronia sem precisar de mais mensagens.
+const TEST_FLASH = -1;
+const testFlashOn = () => Math.floor(Date.now() / 1000) % 2 === 0;
+const testLevel = (val) => (val === TEST_FLASH ? (testFlashOn() ? 255 : 0) : val);
+
 let receiver;
 
 function createReceiver() {
@@ -197,9 +212,22 @@ function resetNetwork() {
   createReceiver();
 }
 
+// Base ao vivo para o teste de canais: o estado externo actual COMPLETO
+// (incluindo canais a 0, para um canal que a consola baixou a zero não
+// ficar preso no valor antigo). Enquanto a fonte externa emite, vai
+// actualizando testBase; se parar, fica-se com os últimos valores vistos.
+function testLiveBase(universe) {
+  const seenAt = liveStateSeenAt.get(universe);
+  if (seenAt && Date.now() - seenAt <= LIVE_STATE_STALE_MS) {
+    testBase.set(universe, { ...(liveState.get(universe) || {}) });
+  }
+  return testBase.get(universe) || {};
+}
+
 function composeUniverseOutput(universe) {
   const idSet = identifyChannels.get(universe);
   const soloSet = soloChannels.get(universe);
+  const testMap = testChannels.get(universe);
 
   // Solo apaga tudo o resto do universo — a mensagem sACN só leva os
   // canais isolados (qualquer canal omitido do payload é enviado como 0
@@ -207,6 +235,7 @@ function composeUniverseOutput(universe) {
   if (soloSet && soloSet.size > 0) {
     const out = {};
     for (const ch of soloSet) out[ch] = 255;
+    if (testMap) for (const [ch, val] of testMap) out[ch] = testLevel(val);
     if (idSet) for (const ch of idSet) out[ch] = blinkPhase ? 255 : 0;
     return out;
   }
@@ -216,7 +245,12 @@ function composeUniverseOutput(universe) {
   // configura. Entre cenas activas que configuram o mesmo canal, aplica-se
   // HTP — mas uma cena configurada vence sempre a base, mesmo que o valor
   // da base seja mais alto.
-  const base = { ...(preserveBase.get(universe) || {}), ...(identifyBase.get(universe) || {}) };
+  const base = {
+    ...(preserveBase.get(universe) || {}),
+    ...(identifyBase.get(universe) || {}),
+    // Em teste, o estado externo ao vivo vence as fotografias antigas.
+    ...(testMap && testMap.size > 0 ? testLiveBase(universe) : {}),
+  };
   const layerMerged = {};
   const layers = activeLayers.get(universe);
   if (layers) {
@@ -227,6 +261,11 @@ function composeUniverseOutput(universe) {
     }
   }
   const out = { ...base, ...layerMerged };
+
+  // Teste de canais: o nível escolhido vence a base e as cenas.
+  if (testMap) {
+    for (const [ch, val] of testMap) out[ch] = testLevel(val);
+  }
 
   // "Identificar" tem sempre a última palavra: força o canal a piscar
   // 0↔255 por cima de tudo o resto, para o operador o distinguir mesmo que
@@ -246,8 +285,9 @@ function pushUniverse(universe) {
   const hasBase = preserveBase.has(universe);
   const hasIdentify = (identifyChannels.get(universe)?.size || 0) > 0;
   const hasSolo = (soloChannels.get(universe)?.size || 0) > 0;
+  const hasTest = (testChannels.get(universe)?.size || 0) > 0;
 
-  if (!hasLayers && !hasBase && !hasIdentify && !hasSolo) {
+  if (!hasLayers && !hasBase && !hasIdentify && !hasSolo && !hasTest) {
     if (universeIntervals.has(universe)) {
       clearInterval(universeIntervals.get(universe));
       universeIntervals.delete(universe);
@@ -471,6 +511,38 @@ function stopSolo(universe, channel) {
   clearTimeout(soloTimeouts.get(key));
   soloTimeouts.delete(key);
   pushUniverse(universe);
+}
+
+async function setTestChannels(universe, channels, value) {
+  if (!testChannels.has(universe)) {
+    // Primeiro teste neste universo: subscreve para acompanhar a consola ao
+    // vivo; se for a primeira vez que o ouvimos, dá um instante ao Receiver
+    // para não arrancar com o resto do universo a zero.
+    const firstSubscribe = !subscribedUniverses.has(universe);
+    subscribeReceiver(universe);
+    if (firstSubscribe) await new Promise((r) => setTimeout(r, 350));
+    testBase.set(universe, { ...getLiveState(universe) });
+    testChannels.set(universe, new Map());
+  }
+  const map = testChannels.get(universe);
+  for (const ch of channels) map.set(ch, value);
+  pushUniverse(universe);
+}
+
+// channels vazio/omitido = liberta o universo inteiro; universe omitido = tudo.
+function releaseTestChannels(universe, channels) {
+  const universes = universe === undefined ? [...testChannels.keys()] : [universe];
+  for (const u of universes) {
+    const map = testChannels.get(u);
+    if (!map) continue;
+    if (channels && channels.length) for (const ch of channels) map.delete(ch);
+    else map.clear();
+    if (map.size === 0) {
+      testChannels.delete(u);
+      testBase.delete(u);
+    }
+    pushUniverse(u);
+  }
 }
 
 createReceiver();
@@ -964,6 +1036,51 @@ app.post('/api/solo/:universe/:channel', (req, res) => {
   res.json(statusPayload());
 });
 
+// --- Teste de canais (Play > TESTE) ---
+
+function parseTestUniverse(raw) {
+  const u = Math.round(Number(raw));
+  return Number.isFinite(u) && u >= 1 && u <= 63999 ? u : null;
+}
+
+function parseTestChannelList(raw) {
+  if (!Array.isArray(raw)) return null;
+  const set = new Set();
+  for (const c of raw) {
+    const ch = Math.round(Number(c));
+    if (!Number.isFinite(ch) || ch < 1 || ch > 512) return null;
+    set.add(ch);
+  }
+  return [...set];
+}
+
+app.post('/api/test', async (req, res) => {
+  const universe = parseTestUniverse(req.body.universe);
+  if (universe === null) return res.status(400).json({ erro: 'Universo inválido (1–63999).' });
+  const channels = parseTestChannelList(req.body.channels);
+  if (!channels || channels.length === 0) return res.status(400).json({ erro: 'Canais inválidos (1–512).' });
+  // value: 0-255, ou "flash" para alternar 0↔100% a cada segundo.
+  const value = req.body.value === 'flash' ? TEST_FLASH : Math.round(Number(req.body.value));
+  if (value !== TEST_FLASH && (!Number.isFinite(value) || value < 0 || value > 255)) return res.status(400).json({ erro: 'Nível inválido (0–255).' });
+  await setTestChannels(universe, channels, value);
+  res.json(statusPayload());
+});
+
+app.post('/api/test/release', (req, res) => {
+  let universe;
+  if (req.body.universe !== undefined && req.body.universe !== null) {
+    universe = parseTestUniverse(req.body.universe);
+    if (universe === null) return res.status(400).json({ erro: 'Universo inválido (1–63999).' });
+  }
+  let channels;
+  if (req.body.channels !== undefined) {
+    channels = parseTestChannelList(req.body.channels);
+    if (!channels) return res.status(400).json({ erro: 'Canais inválidos (1–512).' });
+  }
+  releaseTestChannels(universe, channels);
+  res.json(statusPayload());
+});
+
 function sanitizeChannels(raw) {
   const out = {};
   for (const [universeStr, chans] of Object.entries(raw || {})) {
@@ -984,14 +1101,18 @@ function sanitizeChannels(raw) {
 
 function statusPayload() {
   const universes = {};
-  for (const u of new Set([...activeLayers.keys(), ...identifyChannels.keys(), ...soloChannels.keys()])) {
+  for (const u of new Set([...activeLayers.keys(), ...identifyChannels.keys(), ...soloChannels.keys(), ...testChannels.keys()])) {
     universes[u] = composeUniverseOutput(u);
   }
   const identify = {};
   for (const [u, set] of identifyChannels) identify[u] = [...set];
   const solo = {};
   for (const [u, set] of soloChannels) solo[u] = [...set];
-  return { activeScenes: [...activeSceneIds], levels: Object.fromEntries(sceneLevels), identify, solo, universes };
+  const test = {};
+  for (const [u, map] of testChannels) {
+    test[u] = Object.fromEntries([...map].map(([ch, v]) => [ch, v === TEST_FLASH ? 'flash' : v]));
+  }
+  return { activeScenes: [...activeSceneIds], levels: Object.fromEntries(sceneLevels), identify, solo, test, universes };
 }
 
 app.get('/api/status', (_req, res) => {

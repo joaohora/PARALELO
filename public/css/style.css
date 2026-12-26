@@ -274,6 +274,146 @@ button, input {
   font-weight: 500;
 }
 
+/* ---------------------------------------------------------------- Play > Teste */
+
+/* Botão DMX: separado das páginas (à direita), roxo, letra de consola. */
+.page-tab--test {
+  margin-left: auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  color: var(--accent-2);
+  border-color: var(--accent-2);
+  background: rgba(124, 92, 255, 0.08);
+}
+.page-tab--test:hover { background: rgba(124, 92, 255, 0.16); }
+.page-tab--test.active { color: #fff; background: var(--accent-2); border-color: var(--accent-2); }
+.dmx-tab-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: currentColor; opacity: 0.45;
+}
+/* Canais presos: aviso visível mesmo noutra página. */
+.page-tab--live .dmx-tab-dot { background: var(--warn); opacity: 1; box-shadow: 0 0 8px var(--warn); animation: dmx-pulse 1.4s ease-in-out infinite; }
+.page-tab--live:not(.active) { border-color: var(--warn); }
+.dmx-tab-count {
+  font-family: inherit; letter-spacing: 0; font-size: 0.75rem;
+  padding: 1px 7px; border-radius: 999px;
+  background: var(--warn); color: var(--bg);
+}
+@keyframes dmx-pulse { 50% { opacity: 0.35; } }
+
+.scene-grid--test { display: block; }
+
+.test-panel { max-width: 720px; margin: 0 auto; padding: 20px; }
+
+.test-row { display: flex; gap: 12px; }
+.test-field-universe { flex: 0 0 120px; }
+.test-field-channels { flex: 1; min-width: 0; }
+.test-row em { font-style: normal; color: var(--text-dim); opacity: 0.7; margin-left: 6px; }
+
+/* Fader vertical + presets em coluna (Full em cima, 0 em baixo). */
+.test-console {
+  display: flex;
+  gap: 14px;
+  justify-content: center;
+  margin: 8px 0 16px;
+  --fader-h: 440px;
+}
+.test-fader-col { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.test-level-out {
+  font-size: 1.3rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+  min-width: 64px;
+  text-align: center;
+}
+.test-vfader {
+  --level: 0;
+  position: relative;
+  width: 84px;
+  height: var(--fader-h);
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+  cursor: ns-resize;
+  touch-action: none;
+  user-select: none;
+  overflow: hidden;
+}
+.test-vfader:focus-visible { outline: 2px solid var(--accent-2); outline-offset: 2px; }
+.test-vfader-fill {
+  position: absolute;
+  left: 0; right: 0; bottom: 0;
+  height: calc(var(--level) * 100%);
+  background: linear-gradient(to top, rgba(34, 224, 214, 0.15), rgba(34, 224, 214, 0.55));
+  transition: height 0.08s linear;
+}
+.test-vfader-knob {
+  position: absolute;
+  left: 6px; right: 6px;
+  height: 18px;
+  bottom: calc(var(--level) * (100% - 18px));
+  border-radius: 5px;
+  background: var(--text);
+  box-shadow: 0 0 0 2px var(--accent), 0 2px 8px rgba(0, 0, 0, 0.5);
+  transition: bottom 0.08s linear;
+}
+.test-vfader.dragging .test-vfader-fill,
+.test-vfader.dragging .test-vfader-knob { transition: none; }
+
+.test-quick {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 4px;
+  /* mesma altura do fader e alinhado com ele (por baixo do readout) */
+  height: var(--fader-h);
+  margin-top: calc(1.3rem * 1.2 + 8px);
+}
+.test-quick .btn { flex: 1; min-width: 72px; padding-top: 0; padding-bottom: 0; font-variant-numeric: tabular-nums; }
+.test-quick .btn.active { border-color: var(--accent); color: var(--accent); }
+
+.test-flash-btn { color: var(--warn); border-color: var(--warn); letter-spacing: 0.12em; text-transform: uppercase; }
+/* 1 s aceso / 1 s apagado, como o sinal enviado. */
+.test-flash-btn.flashing { animation: test-flash 2s step-end infinite; }
+@keyframes test-flash {
+  0%   { background: var(--warn); color: var(--bg); box-shadow: 0 0 14px var(--warn); }
+  50%  { background: var(--bg-raised); color: var(--warn); box-shadow: none; }
+}
+
+@media (max-height: 820px) { .test-console { --fader-h: 340px; } }
+
+.test-actions { display: flex; gap: 10px; }
+.test-actions .btn { flex: 1; }
+
+.test-msg { min-height: 1.2em; margin-top: 12px; color: var(--accent); }
+.test-msg--error { color: var(--danger); }
+
+.test-active-title { margin-top: 18px; }
+.test-active { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+.test-active-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--bg-raised);
+}
+.test-active-uni { font-weight: 700; color: var(--warn); min-width: 48px; }
+.test-active-chans { flex: 1; min-width: 0; font-size: 0.85rem; font-variant-numeric: tabular-nums; }
+.btn:disabled { opacity: 0.4; cursor: default; }
+
+@media (max-width: 560px) {
+  .test-row { flex-direction: column; gap: 0; }
+  .test-field-universe { flex: none; }
+  .test-active-row { flex-wrap: wrap; }
+}
+
 /* ---------------------------------------------------------------- Config */
 
 .config-layout {

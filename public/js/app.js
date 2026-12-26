@@ -80,10 +80,17 @@ let pointerBusy = false;
 
 function levelPercent(level) { return Math.round(level * 100); }
 
+const TEST_TAB_ID = '__test__';
+
+function countTestChannels() {
+  return Object.values(state.status.test || {}).reduce((n, chans) => n + Object.keys(chans).length, 0);
+}
+
 function renderPlay() {
   const pages = [...state.config.pages].sort((a, b) => a.order - b.order);
-  if (!state.playPageId || !pages.find((p) => p.id === state.playPageId)) {
-    state.playPageId = pages[0]?.id || null;
+  const inTest = state.playPageId === TEST_TAB_ID;
+  if (!inTest && (!state.playPageId || !pages.find((p) => p.id === state.playPageId))) {
+    state.playPageId = pages[0]?.id || TEST_TAB_ID;
   }
 
   const tabsEl = document.getElementById('play-pages');
@@ -96,7 +103,25 @@ function renderPlay() {
     tabsEl.appendChild(tab);
   });
 
+  // Botão DMX: sempre presente, independente da configuração. Mostra
+  // quantos canais estão presos, para não ficarem esquecidos acesos.
+  const nTest = countTestChannels();
+  const testTab = document.createElement('button');
+  testTab.className = 'page-tab page-tab--test' +
+    (state.playPageId === TEST_TAB_ID ? ' active' : '') + (nTest > 0 ? ' page-tab--live' : '');
+  testTab.title = 'Controlo directo de canais DMX';
+  testTab.innerHTML = '<span class="dmx-tab-dot"></span>DMX' +
+    (nTest > 0 ? `<span class="dmx-tab-count">${nTest}</span>` : '');
+  testTab.addEventListener('click', () => { state.playPageId = TEST_TAB_ID; renderPlay(); });
+  tabsEl.appendChild(testTab);
+
   const grid = document.getElementById('play-scenes');
+  if (state.playPageId === TEST_TAB_ID) {
+    renderTestPanel(grid);
+    return;
+  }
+  grid.classList.remove('scene-grid--test');
+  delete grid.dataset.mode;
   grid.innerHTML = '';
   const page = pages.find((p) => p.id === state.playPageId);
   if (!page) return;
@@ -222,6 +247,282 @@ function attachSceneButtonHandlers(btn, scene) {
   });
 
   btn.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+
+// ------------------------------------------------------------------ Teste de canais
+// Independente da configuração: escolhe-se universo + canais e um nível. O
+// servidor preserva o resto do universo (ao vivo) e os canais só se libertam
+// à mão.
+
+const testForm = { universe: '1', channels: '', pct: 100 };
+let testLastSend = 0;
+
+// "1, 5, 10-20" -> [1, 5, 10, 11, ..., 20]
+function parseChannelSpec(text) {
+  const tokens = String(text).split(/[\s,;]+/).filter(Boolean);
+  if (tokens.length === 0) return { error: 'Indica os canais (ex.: 1, 5, 10-20).' };
+  const set = new Set();
+  for (const t of tokens) {
+    const m = t.match(/^(\d+)(?:-(\d+))?$/);
+    if (!m) return { error: `"${t}" não é um canal nem um intervalo válido.` };
+    const a = Number(m[1]);
+    const b = m[2] !== undefined ? Number(m[2]) : a;
+    if (a < 1 || b > 512 || a > b) return { error: `"${t}" está fora de 1–512.` };
+    for (let ch = a; ch <= b; ch++) set.add(ch);
+  }
+  return { channels: [...set].sort((x, y) => x - y) };
+}
+
+function compressRanges(chans) {
+  const out = [];
+  for (let i = 0; i < chans.length; i++) {
+    const start = chans[i];
+    while (i + 1 < chans.length && chans[i + 1] === chans[i] + 1) i++;
+    out.push(start === chans[i] ? `${start}` : `${start}–${chans[i]}`);
+  }
+  return out.join(', ');
+}
+
+function pctFromValue(v) { return Math.round((v / 255) * 100); }
+function valueFromPct(p) { return Math.round((p / 100) * 255); }
+
+function readTestInputs() {
+  const universe = Math.round(Number(document.getElementById('test-universe').value));
+  if (!Number.isFinite(universe) || universe < 1 || universe > 63999) return { error: 'Universo inválido (1–63999).' };
+  const parsed = parseChannelSpec(document.getElementById('test-channels').value);
+  if (parsed.error) return parsed;
+  return { universe, channels: parsed.channels };
+}
+
+function setTestMsg(text, isError) {
+  const el = document.getElementById('test-msg');
+  if (!el) return;
+  el.textContent = text || '';
+  el.classList.toggle('test-msg--error', !!isError);
+}
+
+async function sendTest(pct, { quiet } = {}) {
+  const inp = readTestInputs();
+  if (inp.error) { if (!quiet) setTestMsg(inp.error, true); return; }
+  try {
+    const flash = pct === 'flash';
+    state.status = await api.post('/api/test', { universe: inp.universe, channels: inp.channels, value: flash ? 'flash' : valueFromPct(pct) });
+    setTestMsg(`U${inp.universe} · ${compressRanges(inp.channels)} → ${flash ? 'FLASH (0↔100%, 1 s)' : pct + '%'}`);
+    renderPlay();
+  } catch (e) {
+    setTestMsg('Erro: ' + e.message, true);
+  }
+}
+
+async function releaseTest(body) {
+  try {
+    state.status = await api.post('/api/test/release', body);
+    renderPlay();
+  } catch (e) {
+    setTestMsg('Erro: ' + e.message, true);
+  }
+}
+
+function setTestLevel(pct) {
+  testForm.pct = pct;
+  const fader = document.getElementById('test-level');
+  if (fader) {
+    fader.style.setProperty('--level', pct / 100);
+    fader.setAttribute('aria-valuenow', pct);
+  }
+  const outEl = document.getElementById('test-level-out');
+  if (outEl) outEl.textContent = `${pct}%`;
+  document.querySelectorAll('[data-test-pct]').forEach((b) => {
+    b.classList.toggle('active', Number(b.dataset.testPct) === pct);
+  });
+}
+
+function renderTestPanel(grid) {
+  // Construir o painel só uma vez: o polling de 1s volta a chamar
+  // renderPlay(), e reconstruir apagaria o que se está a escrever.
+  if (grid.dataset.mode !== 'test') {
+    grid.dataset.mode = 'test';
+    grid.classList.add('scene-grid--test');
+    grid.innerHTML = `
+      <div class="test-panel panel">
+        <h3 class="panel-title">DMX</h3>
+        <p class="panel-hint">Independente das páginas e cenários. O resto do universo mantém-se como está (consola e cenas continuam a passar). Os canais ficam no nível escolhido até os libertares.</p>
+        <div class="test-row">
+          <label class="field test-field-universe"><span>Universo</span>
+            <input id="test-universe" type="number" min="1" max="63999" inputmode="numeric" /></label>
+          <label class="field test-field-channels"><span>Canais <em>ex.: 1, 5, 10-20</em></span>
+            <input id="test-channels" type="text" inputmode="text" autocomplete="off" placeholder="1, 5, 10-20" /></label>
+        </div>
+        <div class="test-console">
+          <div class="test-fader-col">
+            <output id="test-level-out" class="test-level-out"></output>
+            <div id="test-level" class="test-vfader" role="slider" tabindex="0"
+                 aria-label="Nível" aria-valuemin="0" aria-valuemax="100">
+              <div class="test-vfader-fill"></div>
+              <div class="test-vfader-knob"></div>
+            </div>
+          </div>
+          <div class="test-quick">
+            <button type="button" id="test-flash" class="btn test-flash-btn" title="Alterna 0↔100% a cada segundo">Flash</button>
+            <button type="button" class="btn" data-test-pct="100">Full</button>
+            <button type="button" class="btn" data-test-pct="90">90</button>
+            <button type="button" class="btn" data-test-pct="80">80</button>
+            <button type="button" class="btn" data-test-pct="70">70</button>
+            <button type="button" class="btn" data-test-pct="60">60</button>
+            <button type="button" class="btn" data-test-pct="50">50</button>
+            <button type="button" class="btn" data-test-pct="40">40</button>
+            <button type="button" class="btn" data-test-pct="30">30</button>
+            <button type="button" class="btn" data-test-pct="20">20</button>
+            <button type="button" class="btn" data-test-pct="10">10</button>
+            <button type="button" class="btn" data-test-pct="0">0</button>
+          </div>
+        </div>
+        <div class="test-actions">
+          <button type="button" id="test-apply" class="btn btn--accent">Aplicar</button>
+          <button type="button" id="test-release-these" class="btn">Libertar estes canais</button>
+        </div>
+        <p id="test-msg" class="panel-hint test-msg"></p>
+        <h3 class="panel-title test-active-title">Canais activos</h3>
+        <div id="test-active" class="test-active"></div>
+        <button type="button" id="test-release-all" class="btn btn--danger">Libertar tudo</button>
+      </div>`;
+
+    const uniEl = document.getElementById('test-universe');
+    const chEl = document.getElementById('test-channels');
+    uniEl.value = testForm.universe;
+    chEl.value = testForm.channels;
+    setTestLevel(testForm.pct);
+    uniEl.addEventListener('input', () => { testForm.universe = uniEl.value; });
+    chEl.addEventListener('input', () => { testForm.channels = chEl.value; });
+    chEl.addEventListener('keydown', (e) => { if (e.key === 'Enter') sendTest(testForm.pct); });
+
+    const fader = document.getElementById('test-level');
+    // Arrastar o fader aplica logo (com limite de ritmo) — é assim que se
+    // testa um dimmer; ao largar envia o valor final.
+    const pctAt = (clientY) => {
+      const r = fader.getBoundingClientRect();
+      const frac = 1 - (clientY - r.top) / r.height;
+      return Math.round(Math.min(1, Math.max(0, frac)) * 100);
+    };
+    const liveSend = () => {
+      const now = Date.now();
+      if (now - testLastSend < LEVEL_THROTTLE_MS) return;
+      testLastSend = now;
+      sendTest(testForm.pct, { quiet: true });
+    };
+    fader.addEventListener('pointerdown', (e) => {
+      e.preventDefault();
+      fader.setPointerCapture(e.pointerId);
+      fader.classList.add('dragging');
+      pointerBusy = true;
+      setTestLevel(pctAt(e.clientY));
+      liveSend();
+    });
+    fader.addEventListener('pointermove', (e) => {
+      if (!fader.hasPointerCapture(e.pointerId)) return;
+      setTestLevel(pctAt(e.clientY));
+      liveSend();
+    });
+    const endDrag = (e) => {
+      if (!fader.classList.contains('dragging')) return;
+      fader.classList.remove('dragging');
+      pointerBusy = false;
+      if (fader.hasPointerCapture(e.pointerId)) fader.releasePointerCapture(e.pointerId);
+      sendTest(testForm.pct);
+    };
+    fader.addEventListener('pointerup', endDrag);
+    fader.addEventListener('pointercancel', endDrag);
+    fader.addEventListener('keydown', (e) => {
+      const step = { ArrowUp: 1, ArrowRight: 1, ArrowDown: -1, ArrowLeft: -1, PageUp: 10, PageDown: -10 }[e.key];
+      if (step === undefined) return;
+      e.preventDefault();
+      setTestLevel(Math.min(100, Math.max(0, testForm.pct + step)));
+      liveSend();
+    });
+    fader.addEventListener('keyup', (e) => {
+      if (['ArrowUp', 'ArrowRight', 'ArrowDown', 'ArrowLeft', 'PageUp', 'PageDown'].includes(e.key)) sendTest(testForm.pct);
+    });
+
+    document.getElementById('test-flash').addEventListener('click', () => sendTest('flash'));
+    grid.querySelectorAll('[data-test-pct]').forEach((b) => {
+      b.addEventListener('click', () => {
+        const pct = Number(b.dataset.testPct);
+        setTestLevel(pct);
+        sendTest(pct);
+      });
+    });
+    document.getElementById('test-apply').addEventListener('click', () => sendTest(testForm.pct));
+    document.getElementById('test-release-these').addEventListener('click', () => {
+      const inp = readTestInputs();
+      if (inp.error) { setTestMsg(inp.error, true); return; }
+      releaseTest({ universe: inp.universe, channels: inp.channels });
+      setTestMsg(`Libertados U${inp.universe} · ${compressRanges(inp.channels)}`);
+    });
+    document.getElementById('test-release-all').addEventListener('click', () => {
+      releaseTest({});
+      setTestMsg('Todos os canais foram libertados.');
+    });
+  }
+
+  // Lista "Em teste" (actualiza a cada ronda do polling)
+  const activeEl = document.getElementById('test-active');
+  const test = state.status.test || {};
+
+  // Botão Flash pisca enquanto houver canais em flash, na mesma fase que o
+  // servidor (segundo par do relógio = aceso). O atraso negativo põe a
+  // animação CSS de 2 s no ponto certo do ciclo.
+  const flashBtn = document.getElementById('test-flash');
+  const anyFlash = Object.values(test).some((m) => Object.values(m).includes('flash'));
+  if (anyFlash && !flashBtn.classList.contains('flashing')) {
+    flashBtn.style.animationDelay = `-${Date.now() % 2000}ms`;
+    flashBtn.classList.add('flashing');
+  } else if (!anyFlash) {
+    flashBtn.classList.remove('flashing');
+  }
+  const universes = Object.keys(test).map(Number).sort((a, b) => a - b);
+  document.getElementById('test-release-all').disabled = universes.length === 0;
+  if (universes.length === 0) {
+    activeEl.innerHTML = '<p class="panel-hint">Nenhum canal activo.</p>';
+    return;
+  }
+  activeEl.innerHTML = '';
+  for (const u of universes) {
+    // Agrupar por nível: "1–3, 7 @ 100%"
+    const byValue = new Map();
+    for (const [ch, v] of Object.entries(test[u])) {
+      if (!byValue.has(v)) byValue.set(v, []);
+      byValue.get(v).push(Number(ch));
+    }
+    const groups = [...byValue.entries()]
+      .sort((a, b) => (b[0] === 'flash' ? 256 : b[0]) - (a[0] === 'flash' ? 256 : a[0]))
+      .map(([v, chans]) => `${compressRanges(chans.sort((x, y) => x - y))} @ ${v === 'flash' ? 'FLASH' : pctFromValue(v) + '%'}`);
+
+    const row = document.createElement('div');
+    row.className = 'test-active-row';
+    row.innerHTML = `<span class="test-active-uni">U${u}</span><span class="test-active-chans">${escapeHtml(groups.join(' · '))}</span>`;
+    const edit = document.createElement('button');
+    edit.type = 'button';
+    edit.className = 'btn btn--sm';
+    edit.textContent = 'Editar';
+    edit.title = 'Carregar este universo e canais no formulário';
+    edit.addEventListener('click', () => {
+      testForm.universe = String(u);
+      testForm.channels = compressRanges(Object.keys(test[u]).map(Number).sort((x, y) => x - y)).replace(/–/g, '-');
+      document.getElementById('test-universe').value = testForm.universe;
+      document.getElementById('test-channels').value = testForm.channels;
+      const vals = Object.values(test[u]);
+      const nums = vals.filter((v) => v !== 'flash');
+      if (nums.length) setTestLevel(pctFromValue(Math.max(...nums)));
+    });
+    const rel = document.createElement('button');
+    rel.type = 'button';
+    rel.className = 'btn btn--sm btn--danger';
+    rel.textContent = 'Libertar';
+    rel.addEventListener('click', () => releaseTest({ universe: u }));
+    row.appendChild(edit);
+    row.appendChild(rel);
+    activeEl.appendChild(row);
+  }
 }
 
 function escapeHtml(str) {
