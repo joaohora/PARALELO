@@ -72,7 +72,7 @@ function routeFromHash() {
 // ------------------------------------------------------------------ Play
 
 const LONG_PRESS_MS = 1000;
-const LEVEL_THROTTLE_MS = 90;
+const LEVEL_THROTTLE_MS = 40; // ~25 envios/s durante um arrasto
 // true entre pointerdown e pointerup/cancel em qualquer botão de cena — trava
 // o re-render do polling, que de outra forma substituiria o nó do botão a
 // meio da espera dos 2s (perdendo o gesto) ou a meio do arrasto do fader.
@@ -254,7 +254,7 @@ function attachSceneButtonHandlers(btn, scene) {
 // servidor preserva o resto do universo (ao vivo) e os canais só se libertam
 // à mão.
 
-const testForm = { universe: '1', channels: '', pct: 100 };
+const testForm = { universe: '1', channels: '', pct: 100, view: 'channels' };
 let testLastSend = 0;
 
 // "1, 5, 10-20" -> [1, 5, 10, 11, ..., 20]
@@ -345,47 +345,70 @@ function renderTestPanel(grid) {
     grid.classList.add('scene-grid--test');
     grid.innerHTML = `
       <div class="test-panel panel">
-        <h3 class="panel-title">DMX</h3>
-        <p class="panel-hint">Independente das páginas e cenários. O resto do universo mantém-se como está (consola e cenas continuam a passar). Os canais ficam no nível escolhido até os libertares.</p>
-        <div class="test-row">
-          <label class="field test-field-universe"><span>Universo</span>
-            <input id="test-universe" type="number" min="1" max="63999" inputmode="numeric" /></label>
-          <label class="field test-field-channels"><span>Canais <em>ex.: 1, 5, 10-20</em></span>
-            <input id="test-channels" type="text" inputmode="text" autocomplete="off" placeholder="1, 5, 10-20" /></label>
-        </div>
-        <div class="test-console">
-          <div class="test-fader-col">
-            <output id="test-level-out" class="test-level-out"></output>
-            <div id="test-level" class="test-vfader" role="slider" tabindex="0"
-                 aria-label="Nível" aria-valuemin="0" aria-valuemax="100">
-              <div class="test-vfader-fill"></div>
-              <div class="test-vfader-knob"></div>
+        <header class="test-head">
+          <div class="test-head-row">
+            <h3 class="test-title"><span class="dmx-tab-dot"></span>DMX</h3>
+            <div class="dmx-seg" role="tablist">
+              <button type="button" data-dmx-view="channels">Canais</button>
+              <button type="button" data-dmx-view="fixtures">Máquinas</button>
             </div>
           </div>
-          <div class="test-quick">
-            <button type="button" id="test-flash" class="btn test-flash-btn" title="Alterna 0↔100% a cada segundo">Flash</button>
-            <button type="button" class="btn" data-test-pct="100">Full</button>
-            <button type="button" class="btn" data-test-pct="90">90</button>
-            <button type="button" class="btn" data-test-pct="80">80</button>
-            <button type="button" class="btn" data-test-pct="70">70</button>
-            <button type="button" class="btn" data-test-pct="60">60</button>
-            <button type="button" class="btn" data-test-pct="50">50</button>
-            <button type="button" class="btn" data-test-pct="40">40</button>
-            <button type="button" class="btn" data-test-pct="30">30</button>
-            <button type="button" class="btn" data-test-pct="20">20</button>
-            <button type="button" class="btn" data-test-pct="10">10</button>
-            <button type="button" class="btn" data-test-pct="0">0</button>
-          </div>
+          <p class="test-sub">Controlo directo. O resto do universo continua a passar (consola e cenas); o que mexeres aqui fica preso até libertares.</p>
+        </header>
+        <div id="dmx-fixtures" class="fx-root"></div>
+        <div id="dmx-channels" class="test-body">
+          <section class="test-console" aria-label="Nível">
+            <div class="test-fader-col">
+              <output id="test-level-out" class="test-level-out"></output>
+              <div id="test-level" class="test-vfader" role="slider" tabindex="0"
+                   aria-label="Nível" aria-valuemin="0" aria-valuemax="100">
+                <div class="test-vfader-fill"></div>
+                <div class="test-vfader-knob"></div>
+              </div>
+            </div>
+            <div class="test-quick">
+              <button type="button" id="test-flash" class="btn test-flash-btn" title="Alterna 0↔100% a cada segundo">Flash</button>
+              <button type="button" class="btn" data-test-pct="100">Full</button>
+              <button type="button" class="btn" data-test-pct="90">90</button>
+              <button type="button" class="btn" data-test-pct="80">80</button>
+              <button type="button" class="btn" data-test-pct="70">70</button>
+              <button type="button" class="btn" data-test-pct="60">60</button>
+              <button type="button" class="btn" data-test-pct="50">50</button>
+              <button type="button" class="btn" data-test-pct="40">40</button>
+              <button type="button" class="btn" data-test-pct="30">30</button>
+              <button type="button" class="btn" data-test-pct="20">20</button>
+              <button type="button" class="btn" data-test-pct="10">10</button>
+              <button type="button" class="btn" data-test-pct="0">0</button>
+            </div>
+          </section>
+          <section class="test-side">
+            <div class="test-card">
+              <div class="test-row">
+                <label class="field test-field-universe"><span>Universo</span>
+                  <input id="test-universe" type="number" min="1" max="63999" inputmode="numeric" /></label>
+                <label class="field test-field-channels"><span>Canais <em>ex.: 1, 5, 10-20</em></span>
+                  <input id="test-channels" type="text" inputmode="text" autocomplete="off" placeholder="1, 5, 10-20" /></label>
+              </div>
+              <div class="test-actions">
+                <button type="button" id="test-apply" class="btn btn--accent">Aplicar</button>
+                <button type="button" id="test-release-these" class="btn">Libertar estes</button>
+              </div>
+              <p id="test-msg" class="test-msg"></p>
+            </div>
+            <div class="test-card test-card--active">
+              <div class="test-card-head">
+                <h4 class="test-card-title">Canais activos</h4>
+                <button type="button" id="test-release-all" class="btn btn--sm btn--danger">Libertar tudo</button>
+              </div>
+              <div id="test-active" class="test-active"></div>
+            </div>
+          </section>
         </div>
-        <div class="test-actions">
-          <button type="button" id="test-apply" class="btn btn--accent">Aplicar</button>
-          <button type="button" id="test-release-these" class="btn">Libertar estes canais</button>
-        </div>
-        <p id="test-msg" class="panel-hint test-msg"></p>
-        <h3 class="panel-title test-active-title">Canais activos</h3>
-        <div id="test-active" class="test-active"></div>
-        <button type="button" id="test-release-all" class="btn btn--danger">Libertar tudo</button>
       </div>`;
+
+    grid.querySelectorAll('[data-dmx-view]').forEach((b) => {
+      b.addEventListener('click', () => { testForm.view = b.dataset.dmxView; renderPlay(); });
+    });
 
     const uniEl = document.getElementById('test-universe');
     const chEl = document.getElementById('test-channels');
@@ -465,6 +488,13 @@ function renderTestPanel(grid) {
   }
 
   // Lista "Em teste" (actualiza a cada ronda do polling)
+  // Canais / Aparelhos
+  grid.querySelectorAll('[data-dmx-view]').forEach((b) => b.classList.toggle('active', b.dataset.dmxView === testForm.view));
+  document.getElementById('dmx-channels').hidden = testForm.view !== 'channels';
+  const fxRoot = document.getElementById('dmx-fixtures');
+  fxRoot.hidden = testForm.view !== 'fixtures';
+  if (testForm.view === 'fixtures' && window.renderFixtures) window.renderFixtures(fxRoot);
+
   const activeEl = document.getElementById('test-active');
   const test = state.status.test || {};
 

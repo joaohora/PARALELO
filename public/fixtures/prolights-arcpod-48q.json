@@ -1,0 +1,774 @@
+{
+  "id": "prolights-arcpod-48q",
+  "manufacturer": "PROLIGHTS",
+  "model": "ArcPod 48Q",
+  "sources": [
+    {
+      "url": "https://support.musiclights.it/ajx.php?usst=1&docs=40453&ID_USER=",
+      "title": "Arcpod48q_USER_MANUAL_EN.pdf — chapter 9 'DMX CHARTS' (pp. 14-17), linked from https://www.prolights.it/en/product/ARCPOD48Q",
+      "version": "Rev.05 - 01/25 (site 'last modified' 07/01/2025)"
+    },
+    {
+      "url": "https://support.musiclights.it/ajx.php?usst=1&docs=30851&ID_USER=",
+      "title": "Arcpod48q_DMX_CHARTS.pdf (official, same product page)",
+      "version": "site 'last modified' 19/03/2019 — offsets/ranges identical to Rev.05 manual; only difference: Color Macro 201-255 slots labelled 'Color 1..11' instead of CCT values"
+    }
+  ],
+  "notes": "Static outdoor (IP66) LED wash/batten: 48 x 10 W RGBW LEDs in 4 row sections (ROW 1-4 = cells 1-4 in 17/22 ch modes). No pan/tilt, no zoom (beam angle changed by swapping lenses S27QLENS10/15/25/45). No display/menu on the fixture: DMX address, DMX mode, dimmer curve, dimmer speed, PWM frequency, DMX-fault behaviour are set via RDM (Prolights DATAMASTER or any RDM controller; RDM PID DMX_PERSONALITY 0x00E0). Check the current mode via RDM. The manual's DMX charts define 5 modes: 5 Ch, 7 Ch, 10 Ch, 17 Ch, 22 Ch. Included here: 5 Ch (simplest), 10 Ch (most complete single-cell), 17 Ch (per-cell RGBW, no dimmer) and 22 Ch (most complete per-cell). Not included: 7 Ch = Dimmer, Red, Green, Blue, White, Strobe, Dimmer Speed Mode (identical ranges to the 10 Ch mode channels 1-6 and 10). UNCERTAIN: the RDM menu table in the same manual (p.12) lists DMX Mode options as 5/7/10/13/17 Ch (a '13 Ch' and no '22 Ch'), contradicting the DMX charts (5/7/10/17/22 Ch); no 13 Ch chart exists in the manual. Verify the personality list via RDM on the actual fixture. In 5 Ch and 17 Ch modes there is no master dimmer: the RGBW channels are the intensity. In 7/10/22 Ch modes set Dimmer and at least one colour > 0 to see light. Strobe 0-10 = no function (open). Dimmer Speed Mode 0-51 = use the value set in the RDM menu. Color Macro ranges 011-170 are colour fades (proportional within each range). Effects are built-in programmes (Effect 5 = Effects 1-4 combined, Effect 9 = Effects 6-8). RDM menu also has 'Full On mode' (HB vs Studio) which changes output at full — not a DMX channel.",
+  "modes": [
+    {
+      "id": "5ch",
+      "name": "5 Ch (5 ch)",
+      "footprint": 5,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Red",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 2,
+          "name": "Green",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 3,
+          "name": "Blue",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 4,
+          "name": "White",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 5,
+          "name": "Dimmer Speed Mode",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 51,
+              "label": "Preset dimmer speed from display menu"
+            },
+            {
+              "from": 52,
+              "to": 101,
+              "label": "Dimmer speed mode off"
+            },
+            {
+              "from": 102,
+              "to": 152,
+              "label": "Dimmer speed mode 1 (fast speed)"
+            },
+            {
+              "from": 153,
+              "to": 203,
+              "label": "Dimmer speed mode 2 (middle speed)"
+            },
+            {
+              "from": 204,
+              "to": 255,
+              "label": "Dimmer speed mode 3 (slow speed)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "10ch",
+      "name": "10 Ch (10 ch)",
+      "footprint": 10,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Dimmer",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 2,
+          "name": "Red",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 3,
+          "name": "Green",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 4,
+          "name": "Blue",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 5,
+          "name": "White",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 6,
+          "name": "Strobe",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 10,
+              "label": "No function"
+            },
+            {
+              "from": 11,
+              "to": 255,
+              "label": "Strobe slow to fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 7,
+          "name": "Color Macro",
+          "group": "color",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 10,
+              "label": "No function"
+            },
+            {
+              "from": 11,
+              "to": 30,
+              "label": "R 100%, G 0~100%, B 0%",
+              "proportional": true
+            },
+            {
+              "from": 31,
+              "to": 50,
+              "label": "R 100%~0%, G 100%, B 0%",
+              "proportional": true
+            },
+            {
+              "from": 51,
+              "to": 70,
+              "label": "R 0%, G 100%, B 0~100%",
+              "proportional": true
+            },
+            {
+              "from": 71,
+              "to": 90,
+              "label": "R 0%, G 100%~0%, B 100%",
+              "proportional": true
+            },
+            {
+              "from": 91,
+              "to": 110,
+              "label": "R 0%~100%, G 0%, B 100%",
+              "proportional": true
+            },
+            {
+              "from": 111,
+              "to": 130,
+              "label": "R 100%, G 0%, B 100%~0%",
+              "proportional": true
+            },
+            {
+              "from": 131,
+              "to": 150,
+              "label": "R 100%, G 0%~100%, B 0%~100%",
+              "proportional": true
+            },
+            {
+              "from": 151,
+              "to": 170,
+              "label": "R 100%~0%, G 100%~0%, B 100%",
+              "proportional": true
+            },
+            {
+              "from": 171,
+              "to": 200,
+              "label": "R 100%, G 100%, B 100%, W 100%"
+            },
+            {
+              "from": 201,
+              "to": 205,
+              "label": "2800K"
+            },
+            {
+              "from": 206,
+              "to": 210,
+              "label": "3000K"
+            },
+            {
+              "from": 211,
+              "to": 215,
+              "label": "3200K"
+            },
+            {
+              "from": 216,
+              "to": 220,
+              "label": "4000K"
+            },
+            {
+              "from": 221,
+              "to": 225,
+              "label": "5600K"
+            },
+            {
+              "from": 226,
+              "to": 230,
+              "label": "6000K"
+            },
+            {
+              "from": 231,
+              "to": 235,
+              "label": "6500K"
+            },
+            {
+              "from": 236,
+              "to": 240,
+              "label": "7000K"
+            },
+            {
+              "from": 241,
+              "to": 245,
+              "label": "8000K"
+            },
+            {
+              "from": 246,
+              "to": 250,
+              "label": "9000K"
+            },
+            {
+              "from": 251,
+              "to": 255,
+              "label": "10000K"
+            }
+          ]
+        },
+        {
+          "offset": 8,
+          "name": "Effects",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 10,
+              "label": "No function"
+            },
+            {
+              "from": 11,
+              "to": 37,
+              "label": "Effect 1"
+            },
+            {
+              "from": 38,
+              "to": 64,
+              "label": "Effect 2"
+            },
+            {
+              "from": 65,
+              "to": 91,
+              "label": "Effect 3"
+            },
+            {
+              "from": 92,
+              "to": 118,
+              "label": "Effect 4"
+            },
+            {
+              "from": 119,
+              "to": 145,
+              "label": "Effect 5 (Effects 1-4)"
+            },
+            {
+              "from": 146,
+              "to": 172,
+              "label": "Effect 6"
+            },
+            {
+              "from": 173,
+              "to": 199,
+              "label": "Effect 7"
+            },
+            {
+              "from": 200,
+              "to": 226,
+              "label": "Effect 8"
+            },
+            {
+              "from": 227,
+              "to": 255,
+              "label": "Effect 9 (Effects 6-8)"
+            }
+          ]
+        },
+        {
+          "offset": 9,
+          "name": "Effects Speed",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 255,
+              "label": "Effects speed slow to fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 10,
+          "name": "Dimmer Speed Mode",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 51,
+              "label": "Preset dimmer speed from display menu"
+            },
+            {
+              "from": 52,
+              "to": 101,
+              "label": "Dimmer speed mode off"
+            },
+            {
+              "from": 102,
+              "to": 152,
+              "label": "Dimmer speed mode 1 (fast speed)"
+            },
+            {
+              "from": 153,
+              "to": 203,
+              "label": "Dimmer speed mode 2 (middle speed)"
+            },
+            {
+              "from": 204,
+              "to": 255,
+              "label": "Dimmer speed mode 3 (slow speed)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "17ch",
+      "name": "17 Ch (17 ch)",
+      "footprint": 17,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Red 1",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 2,
+          "name": "Green 1",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 3,
+          "name": "Blue 1",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 4,
+          "name": "White 1",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 5,
+          "name": "Red 2",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 6,
+          "name": "Green 2",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 7,
+          "name": "Blue 2",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 8,
+          "name": "White 2",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 9,
+          "name": "Red 3",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 10,
+          "name": "Green 3",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 11,
+          "name": "Blue 3",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 12,
+          "name": "White 3",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 13,
+          "name": "Red 4",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 14,
+          "name": "Green 4",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 15,
+          "name": "Blue 4",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 16,
+          "name": "White 4",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 17,
+          "name": "Dimmer Speed Mode",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 51,
+              "label": "Preset dimmer speed from display menu"
+            },
+            {
+              "from": 52,
+              "to": 101,
+              "label": "Dimmer speed mode off"
+            },
+            {
+              "from": 102,
+              "to": 152,
+              "label": "Dimmer speed mode 1 (fast speed)"
+            },
+            {
+              "from": 153,
+              "to": 203,
+              "label": "Dimmer speed mode 2 (middle speed)"
+            },
+            {
+              "from": 204,
+              "to": 255,
+              "label": "Dimmer speed mode 3 (slow speed)"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "22ch",
+      "name": "22 Ch (22 ch)",
+      "footprint": 22,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Dimmer",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 2,
+          "name": "Strobe 1",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 10,
+              "label": "No function"
+            },
+            {
+              "from": 11,
+              "to": 255,
+              "label": "Strobe slow to fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 3,
+          "name": "Strobe 2",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 10,
+              "label": "No function"
+            },
+            {
+              "from": 11,
+              "to": 255,
+              "label": "Strobe slow to fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 4,
+          "name": "Strobe 3",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 10,
+              "label": "No function"
+            },
+            {
+              "from": 11,
+              "to": 255,
+              "label": "Strobe slow to fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 5,
+          "name": "Strobe 4",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 10,
+              "label": "No function"
+            },
+            {
+              "from": 11,
+              "to": 255,
+              "label": "Strobe slow to fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 6,
+          "name": "Red 1",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 7,
+          "name": "Green 1",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 8,
+          "name": "Blue 1",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 9,
+          "name": "White 1",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 10,
+          "name": "Red 2",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 11,
+          "name": "Green 2",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 12,
+          "name": "Blue 2",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 13,
+          "name": "White 2",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 14,
+          "name": "Red 3",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 15,
+          "name": "Green 3",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 16,
+          "name": "Blue 3",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 17,
+          "name": "White 3",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 18,
+          "name": "Red 4",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 19,
+          "name": "Green 4",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 20,
+          "name": "Blue 4",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 21,
+          "name": "White 4",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 22,
+          "name": "Dimmer Speed Mode",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 51,
+              "label": "Preset dimmer speed from display menu"
+            },
+            {
+              "from": 52,
+              "to": 101,
+              "label": "Dimmer speed mode off"
+            },
+            {
+              "from": 102,
+              "to": 152,
+              "label": "Dimmer speed mode 1 (fast speed)"
+            },
+            {
+              "from": 153,
+              "to": 203,
+              "label": "Dimmer speed mode 2 (middle speed)"
+            },
+            {
+              "from": 204,
+              "to": 255,
+              "label": "Dimmer speed mode 3 (slow speed)"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

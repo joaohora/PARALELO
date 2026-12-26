@@ -33,6 +33,7 @@ const CONFIG_PATH = path.join(__dirname, 'data', 'config.json');
 
 let config = JSON.parse(fs.readFileSync(CONFIG_PATH, 'utf8'));
 if (!config.patch) config.patch = {}; // universe -> channel -> {space, device}, importado do Excel
+if (!Array.isArray(config.fixtures)) config.fixtures = []; // aparelhos patchados: {id, name, type, mode, universe, address}
 if (!config.device.port) config.device.port = 5568; // porta sACN por omissão
 
 // Migração: versões anteriores guardavam tudo num único "network".
@@ -526,6 +527,20 @@ async function setTestChannels(universe, channels, value) {
   }
   const map = testChannels.get(universe);
   for (const ch of channels) map.set(ch, value);
+  pushUniverse(universe);
+}
+
+// Vários canais com valores diferentes de uma vez (controlo de aparelhos).
+async function setTestValues(universe, values) {
+  if (!testChannels.has(universe)) {
+    const firstSubscribe = !subscribedUniverses.has(universe);
+    subscribeReceiver(universe);
+    if (firstSubscribe) await new Promise((r) => setTimeout(r, 350));
+    testBase.set(universe, { ...getLiveState(universe) });
+    testChannels.set(universe, new Map());
+  }
+  const map = testChannels.get(universe);
+  for (const [ch, val] of values) map.set(ch, val);
   pushUniverse(universe);
 }
 
@@ -1079,6 +1094,111 @@ app.post('/api/test/release', (req, res) => {
   }
   releaseTestChannels(universe, channels);
   res.json(statusPayload());
+});
+
+// {universe, values: {canal: 0-255 | "flash"}} — usado pelo controlo de aparelhos.
+app.post('/api/test/batch', async (req, res) => {
+  const universe = parseTestUniverse(req.body.universe);
+  if (universe === null) return res.status(400).json({ erro: 'Universo inválido (1–63999).' });
+  const values = [];
+  for (const [chStr, raw] of Object.entries(req.body.values || {})) {
+    const ch = Math.round(Number(chStr));
+    if (!Number.isFinite(ch) || ch < 1 || ch > 512) return res.status(400).json({ erro: 'Canais inválidos (1–512).' });
+    const val = raw === 'flash' ? TEST_FLASH : Math.round(Number(raw));
+    if (val !== TEST_FLASH && (!Number.isFinite(val) || val < 0 || val > 255)) return res.status(400).json({ erro: 'Nível inválido (0–255).' });
+    values.push([ch, val]);
+  }
+  if (values.length === 0) return res.status(400).json({ erro: 'Sem canais.' });
+  await setTestValues(universe, values);
+  res.json(statusPayload());
+});
+
+// --- Aparelhos (biblioteca + patch) ---
+// A biblioteca vive em public/fixtures/*.json (vai com o botão de
+// actualização). O patch fica em config.fixtures.
+
+const FIXTURE_DIR = path.join(__dirname, 'public', 'fixtures');
+
+function loadFixtureLibrary() {
+  const lib = {};
+  let files = [];
+  try { files = fs.readdirSync(FIXTURE_DIR).filter((f) => f.endsWith('.json')); } catch (_) { return lib; }
+  for (const f of files) {
+    try {
+      const def = JSON.parse(fs.readFileSync(path.join(FIXTURE_DIR, f), 'utf8'));
+      if (def && def.id && Array.isArray(def.modes)) lib[def.id] = def;
+    } catch (e) {
+      console.error(`Biblioteca de máquinas: ${f} ignorado (${e.message})`);
+    }
+  }
+  return lib;
+}
+
+function fixtureFootprint(type, mode) {
+  const def = loadFixtureLibrary()[type];
+  const m = def && def.modes.find((x) => x.id === mode);
+  return m ? m.footprint : null;
+}
+
+function fixtureFromBody(body, base = {}) {
+  const f = { ...base };
+  if (body.name !== undefined) f.name = String(body.name).trim().slice(0, 60);
+  if (body.type !== undefined) f.type = String(body.type);
+  if (body.mode !== undefined) f.mode = String(body.mode);
+  if (body.universe !== undefined) f.universe = Math.round(Number(body.universe));
+  if (body.address !== undefined) f.address = Math.round(Number(body.address));
+  const fp = fixtureFootprint(f.type, f.mode);
+  if (!fp) throw new Error('Tipo ou modo de máquina desconhecido.');
+  if (!Number.isFinite(f.universe) || f.universe < 1 || f.universe > 63999) throw new Error('Universo inválido (1–63999).');
+  if (!Number.isFinite(f.address) || f.address < 1 || f.address + fp - 1 > 512) throw new Error(`Endereço inválido: este modo ocupa ${fp} canais e tem de caber em 1–512.`);
+  if (!f.name) f.name = 'Máquina';
+  return f;
+}
+
+app.get('/api/fixtures/library', (_req, res) => {
+  res.json(loadFixtureLibrary());
+});
+
+// Cria 1 ou mais aparelhos seguidos (count), com endereços consecutivos.
+app.post('/api/fixtures', (req, res) => {
+  const count = Math.max(1, Math.min(64, Math.round(Number(req.body.count) || 1)));
+  try {
+    const first = fixtureFromBody(req.body);
+    const fp = fixtureFootprint(first.type, first.mode);
+    const created = [];
+    for (let i = 0; i < count; i++) {
+      const f = fixtureFromBody({
+        ...req.body,
+        name: count > 1 ? `${first.name} ${i + 1}` : first.name,
+        address: first.address + i * fp,
+      });
+      f.id = crypto.randomUUID();
+      created.push(f);
+    }
+    config.fixtures.push(...created);
+    persistConfig();
+    res.json({ created, fixtures: config.fixtures });
+  } catch (e) {
+    res.status(400).json({ erro: e.message });
+  }
+});
+
+app.put('/api/fixtures/:id', (req, res) => {
+  const idx = config.fixtures.findIndex((f) => f.id === req.params.id);
+  if (idx < 0) return res.status(404).json({ erro: 'Máquina não encontrada' });
+  try {
+    config.fixtures[idx] = fixtureFromBody(req.body, config.fixtures[idx]);
+    persistConfig();
+    res.json({ fixtures: config.fixtures });
+  } catch (e) {
+    res.status(400).json({ erro: e.message });
+  }
+});
+
+app.delete('/api/fixtures/:id', (req, res) => {
+  config.fixtures = config.fixtures.filter((f) => f.id !== req.params.id);
+  persistConfig();
+  res.json({ fixtures: config.fixtures });
 });
 
 function sanitizeChannels(raw) {

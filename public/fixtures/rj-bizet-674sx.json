@@ -1,0 +1,421 @@
+{
+  "id": "robert-juliat-bizet-674sx-vw",
+  "manufacturer": "Robert Juliat",
+  "model": "Bizet 674SX VW",
+  "sources": [
+    {
+      "url": "https://www.robertjuliat.com/PDF/Documents/DN41242100_m_BIZET_670SX_v1_vEN.pdf?rev=C",
+      "title": "Bizet 670SX Manual – 500 & 600 W LED profile spots (671SX/673SX/674SX VW/CW), §5.2.4 DMX chart + §5.2.5 DMX ranges",
+      "version": "DN41242100-C (EN), released 07/09/26, firmware V5.0x"
+    },
+    {
+      "url": "https://www.robertjuliat.com/Product_Specifications/Fiches_EN/Standard/DSEN424_674SX_VW.pdf",
+      "title": "Datasheet Bizet - 674SX VW (DMX chart: channel names per mode, identical to manual)",
+      "version": "DSEN424_674SX_VW - 06/08/2025 (copy downloaded from goknight.com, same document ref as the official link on robertjuliat.com/profilespots/BIZET_670SX)"
+    }
+  ],
+  "notes": "Fixture: Robert Juliat Bizet 670SX series LED PROFILE SPOT (not a fresnel/PC), model 674SX = 16°–35° zoom lens tube (673SX = 28–54°, 671SX = 11–26°; a 'C' in the ref e.g. 674CSX = North American version, same DMX). Static fixture: manual shutters, gobo, iris, zoom and focus are all manual – no motors on DMX. 'SX' = Robert Juliat's 600SX/700SX profile family with the coated 'SX' double-condenser optical system (the Bizet lamp house fits 611SX/613SX/614SX/713SX/714SX lens tubes). 'VW' = Variable White: 500 W tunable-white LED, CCT 3000K→6300K calibrated (Extended mode in SETUP > COLOUR > CCT CALIBRATION: approx. 2700K→7000K, not calibrated). The CW (Cool White, 600 W) version has only Mode 1 (1 ch) and Mode 2 (6 ch), no CCT channel. How to see/set the DMX mode on the fixture: 4-button display, menu DATA MODE > PERSONALITY (shows M1…M4); start address in DATA MODE > DMX ADDRESS; DATA MODE > PROTOCOL must be DMX / SACN / ARTNET / DUAL (not STANDALONE). Also visible via RDM or the web interface. Firmware version: STATUS > SYSTEM ID > SOFTWARE VERSION. In Modes 1 and 3 (no response-time channel) dimming speed comes from SETUP > DIMMER > RESPONSE TIME; in Mode 1 the CCT comes from SETUP > HOME VALUES > CCT. Dimming resolution 8-bit in Modes 1/3, 16-bit in Modes 2/4. CCT channel: the manual only states the range Warm White 3000K → Cool White 6300K (proportional, no per-value table); home 128 is just a mid-white chosen for testing, not from the manual. Strobe: only active when Strobe duration > 0; Strobe speed 0 = 0.1 Hz, 255 = 10 Hz. Response time 0 = OFF, 1 = 100 ms … 255 = 4000 ms. Control mode: manual footnote – function activated after 5 seconds; the channel must go back to 0 before a second function can be activated. All its functions change fixture settings (RDM, dimmer curve, cooling) or reset → marked danger. Mode names in the manual chart: 'Dimmer 8B', 'Dimmer 16B', 'Profile 8B CCT', 'Profile 16b CCT'; the menu example shows them as e.g. 'M1: DIMMER 8B'.",
+  "modes": [
+    {
+      "id": "mode-1-dimmer-8b",
+      "name": "Mode 1: Dimmer 8B (1 ch)",
+      "footprint": 1,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Dimmer",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        }
+      ]
+    },
+    {
+      "id": "mode-2-dimmer-16b",
+      "name": "Mode 2: Dimmer 16B (6 ch)",
+      "footprint": 6,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Dimmer",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 2,
+          "name": "Dimmer fine",
+          "group": "intensity",
+          "fineOf": 1,
+          "home": 0
+        },
+        {
+          "offset": 3,
+          "name": "Strobe duration",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 0,
+              "label": "Strobe OFF"
+            },
+            {
+              "from": 1,
+              "to": 255,
+              "label": "Strobe ON - 1 ms → 20 ms",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 4,
+          "name": "Strobe speed",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 255,
+              "label": "Frequency: 0,1 Hz → 10 Hz",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 5,
+          "name": "Response time",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 0,
+              "label": "OFF"
+            },
+            {
+              "from": 1,
+              "to": 255,
+              "label": "Response time: 0,1 s → 4 s",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 6,
+          "name": "Control mode",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 0,
+              "label": "-"
+            },
+            {
+              "from": 1,
+              "to": 10,
+              "label": "RDM OFF",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 11,
+              "to": 20,
+              "label": "RDM ON",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 21,
+              "to": 30,
+              "label": "Fixture Reset",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 31,
+              "to": 40,
+              "label": "Dimmer Curve Linear",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 41,
+              "to": 50,
+              "label": "Dimmer Curve Square",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 51,
+              "to": 60,
+              "label": "Not used"
+            },
+            {
+              "from": 61,
+              "to": 70,
+              "label": "Not used"
+            },
+            {
+              "from": 71,
+              "to": 80,
+              "label": "Not used"
+            },
+            {
+              "from": 81,
+              "to": 90,
+              "label": "Not used"
+            },
+            {
+              "from": 91,
+              "to": 100,
+              "label": "Not used"
+            },
+            {
+              "from": 101,
+              "to": 110,
+              "label": "Cooling mode: Silent",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 111,
+              "to": 120,
+              "label": "Cooling mode: Normal",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 121,
+              "to": 130,
+              "label": "Cooling mode: Full power",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 131,
+              "to": 255,
+              "label": "Not used"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "mode-3-profile-8b-cct",
+      "name": "Mode 3: Profile 8B CCT (2 ch)",
+      "footprint": 2,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Dimmer",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 2,
+          "name": "CCT",
+          "group": "color",
+          "fineOf": null,
+          "home": 128
+        }
+      ]
+    },
+    {
+      "id": "mode-4-profile-16b-cct",
+      "name": "Mode 4: Profile 16b CCT (8 ch)",
+      "footprint": 8,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Dimmer",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 2,
+          "name": "Dimmer fine",
+          "group": "intensity",
+          "fineOf": 1,
+          "home": 0
+        },
+        {
+          "offset": 3,
+          "name": "Strobe duration",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 0,
+              "label": "Strobe OFF"
+            },
+            {
+              "from": 1,
+              "to": 255,
+              "label": "Strobe ON - 1 ms → 20 ms",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 4,
+          "name": "Strobe speed",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 255,
+              "label": "Frequency: 0,1 Hz → 10 Hz",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 5,
+          "name": "Response time",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 0,
+              "label": "OFF"
+            },
+            {
+              "from": 1,
+              "to": 255,
+              "label": "Response time: 0,1 s → 4 s",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 6,
+          "name": "Control mode",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 0,
+              "label": "-"
+            },
+            {
+              "from": 1,
+              "to": 10,
+              "label": "RDM OFF",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 11,
+              "to": 20,
+              "label": "RDM ON",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 21,
+              "to": 30,
+              "label": "Fixture Reset",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 31,
+              "to": 40,
+              "label": "Dimmer Curve Linear",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 41,
+              "to": 50,
+              "label": "Dimmer Curve Square",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 51,
+              "to": 60,
+              "label": "Not used"
+            },
+            {
+              "from": 61,
+              "to": 70,
+              "label": "Not used"
+            },
+            {
+              "from": 71,
+              "to": 80,
+              "label": "Not used"
+            },
+            {
+              "from": 81,
+              "to": 90,
+              "label": "Not used"
+            },
+            {
+              "from": 91,
+              "to": 100,
+              "label": "Not used"
+            },
+            {
+              "from": 101,
+              "to": 110,
+              "label": "Cooling mode: Silent",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 111,
+              "to": 120,
+              "label": "Cooling mode: Normal",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 121,
+              "to": 130,
+              "label": "Cooling mode: Full power",
+              "hold": "5 s",
+              "danger": true
+            },
+            {
+              "from": 131,
+              "to": 255,
+              "label": "Not used"
+            }
+          ]
+        },
+        {
+          "offset": 7,
+          "name": "CCT",
+          "group": "color",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 8,
+          "name": "CCT fine",
+          "group": "color",
+          "fineOf": 7,
+          "home": 0
+        }
+      ]
+    }
+  ]
+}

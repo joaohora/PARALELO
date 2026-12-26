@@ -1,0 +1,2006 @@
+{
+  "id": "martin-mac-aura",
+  "manufacturer": "Martin",
+  "model": "MAC Aura",
+  "sources": [
+    {
+      "url": "https://www.martin.com/en/site_elements/mac-aura-user-manual",
+      "title": "MAC Aura User Manual – DMX protocol (Table 2, pp. 22-26) and FX table (Table 3, p. 27)",
+      "version": "P/N 35000254 Rev. B (PDF modified 2013-02-18); firmware version not stated in the chart"
+    },
+    {
+      "url": "https://www.martin.com/en/site_elements/martin-mac-aura-xb-user-manual",
+      "title": "MAC Aura XB User Manual (used only for the XB comparison in notes)",
+      "version": "P/N 35000280 Rev. C"
+    }
+  ],
+  "notes": "Mode is chosen in the fixture menu CONTROL MODE: STD (14 ch) or EXT (25 ch); DMX LIVE menu shows received values for the current mode. Ch 1-14 are identical in both modes; in STD they drive Beam AND Aura together, in EXT they drive the Beam only, ch 15-19 are FX and ch 20-25 the Aura ring. Home values follow the manual defaults where sensible: shutter 22 (open), Beam/Aura RGB 255 with colour wheel 0 = white, Beam white 0, CTC 0 (disabled). Zoom set to 128 for testing (manual default is 255 = narrow). Beam white (ch13) has no effect if COLOR CALIB is ON. Certain FX need Aura dimmer > 0 to be visible. Ch8 reset: if DMX RESET is disabled in the menu, a reset only executes with ch2 = 232 and ch1 = 0 held for 5 s (values must be snapped). Ch8 PTSP/fan/dimming/colour-calib commands are menu overrides that persist after power-off; colour-calib commands must be held 3 s. DMX values marked 'No function' keep the last functional value. MAC Aura XB: same footprints (STD 14 / EXT 25) and the same channel order, but ch8 differs (XB adds e.g. 'Video dimming' 130-134 and has COLOR MODE RGB/EXTENDED/RAW instead of COLOR CALIB ON/OFF) — check the fixture's display/model label; XB modes not built here. MAC Aura PXL is a different fixture with much larger footprints.",
+  "modes": [
+    {
+      "id": "std",
+      "name": "STD – Standard mode (14 ch)",
+      "footprint": 14,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Beam electronic shutter effect",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 22,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 19,
+              "label": "Shutter closed"
+            },
+            {
+              "from": 20,
+              "to": 24,
+              "label": "Shutter open"
+            },
+            {
+              "from": 25,
+              "to": 64,
+              "label": "Strobe 1 (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 65,
+              "to": 69,
+              "label": "Shutter open"
+            },
+            {
+              "from": 70,
+              "to": 84,
+              "label": "Strobe 2: opening pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 85,
+              "to": 89,
+              "label": "Shutter open"
+            },
+            {
+              "from": 90,
+              "to": 104,
+              "label": "Strobe 3: closing pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 105,
+              "to": 109,
+              "label": "Shutter open"
+            },
+            {
+              "from": 110,
+              "to": 124,
+              "label": "Strobe 4: random strobe (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 125,
+              "to": 129,
+              "label": "Shutter open"
+            },
+            {
+              "from": 130,
+              "to": 144,
+              "label": "Strobe 5: random opening pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 145,
+              "to": 149,
+              "label": "Shutter open"
+            },
+            {
+              "from": 150,
+              "to": 164,
+              "label": "Strobe 6: random closing pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 165,
+              "to": 169,
+              "label": "Shutter open"
+            },
+            {
+              "from": 170,
+              "to": 184,
+              "label": "Strobe 7: burst pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 185,
+              "to": 189,
+              "label": "Shutter open"
+            },
+            {
+              "from": 190,
+              "to": 204,
+              "label": "Strobe 8: random burst pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 205,
+              "to": 209,
+              "label": "Shutter open"
+            },
+            {
+              "from": 210,
+              "to": 224,
+              "label": "Strobe 9: sine wave (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 225,
+              "to": 229,
+              "label": "Shutter open"
+            },
+            {
+              "from": 230,
+              "to": 244,
+              "label": "Strobe 10: burst (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 245,
+              "to": 255,
+              "label": "Shutter open"
+            }
+          ]
+        },
+        {
+          "offset": 2,
+          "name": "Beam dimmer",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 3,
+          "name": "Zoom (wide → narrow)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 4,
+          "name": "Pan (0° - 540°)",
+          "group": "position",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 5,
+          "name": "Pan fine",
+          "group": "position",
+          "fineOf": 4,
+          "home": 0
+        },
+        {
+          "offset": 6,
+          "name": "Tilt (0° - 232°)",
+          "group": "position",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 7,
+          "name": "Tilt fine",
+          "group": "position",
+          "fineOf": 6,
+          "home": 0
+        },
+        {
+          "offset": 8,
+          "name": "Fixture control settings",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 9,
+              "label": "No function"
+            },
+            {
+              "from": 10,
+              "to": 14,
+              "label": "Reset entire fixture",
+              "danger": true
+            },
+            {
+              "from": 15,
+              "to": 39,
+              "label": "No function"
+            },
+            {
+              "from": 40,
+              "to": 44,
+              "label": "PTSP = NORM (menu override, persists after power cycle)",
+              "danger": true
+            },
+            {
+              "from": 45,
+              "to": 49,
+              "label": "PTSP = FAST (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 50,
+              "to": 54,
+              "label": "PTSP = SLOW (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 55,
+              "to": 59,
+              "label": "No function"
+            },
+            {
+              "from": 60,
+              "to": 64,
+              "label": "Fan mode FULL (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 65,
+              "to": 69,
+              "label": "No function"
+            },
+            {
+              "from": 70,
+              "to": 74,
+              "label": "Fan mode REGULATED (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 75,
+              "to": 89,
+              "label": "No function"
+            },
+            {
+              "from": 90,
+              "to": 94,
+              "label": "Calibrated color output mode COLOR CALIB = ON (persists)",
+              "hold": "3 s",
+              "danger": true
+            },
+            {
+              "from": 95,
+              "to": 99,
+              "label": "No function"
+            },
+            {
+              "from": 100,
+              "to": 104,
+              "label": "Raw color output mode COLOR CALIB = OFF (persists)",
+              "hold": "3 s",
+              "danger": true
+            },
+            {
+              "from": 105,
+              "to": 109,
+              "label": "No function"
+            },
+            {
+              "from": 110,
+              "to": 114,
+              "label": "Fast dimming, speed of changes unrestricted (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 115,
+              "to": 119,
+              "label": "No function"
+            },
+            {
+              "from": 120,
+              "to": 124,
+              "label": "Smooth dimming, speed of changes restricted slightly (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 125,
+              "to": 249,
+              "label": "No function"
+            },
+            {
+              "from": 250,
+              "to": 255,
+              "label": "Illuminate display"
+            }
+          ]
+        },
+        {
+          "offset": 9,
+          "name": "Beam color wheel effect",
+          "group": "color",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 9,
+              "label": "Open. RGBW color mixing enabled"
+            },
+            {
+              "from": 10,
+              "to": 14,
+              "label": "LEE 790 - Moroccan pink"
+            },
+            {
+              "from": 15,
+              "to": 19,
+              "label": "LEE 157 - Pink"
+            },
+            {
+              "from": 20,
+              "to": 24,
+              "label": "LEE 332 - Special rose pink"
+            },
+            {
+              "from": 25,
+              "to": 29,
+              "label": "LEE 328 - Follies pink"
+            },
+            {
+              "from": 30,
+              "to": 34,
+              "label": "LEE 345 - Fuchsia pink"
+            },
+            {
+              "from": 35,
+              "to": 39,
+              "label": "LEE 194 - Surprise pink"
+            },
+            {
+              "from": 40,
+              "to": 44,
+              "label": "LEE 181 - Congo Blue"
+            },
+            {
+              "from": 45,
+              "to": 49,
+              "label": "LEE 071 - Tokyo Blue"
+            },
+            {
+              "from": 50,
+              "to": 54,
+              "label": "LEE 120 - Deep Blue"
+            },
+            {
+              "from": 55,
+              "to": 59,
+              "label": "LEE 079 - Just Blue"
+            },
+            {
+              "from": 60,
+              "to": 64,
+              "label": "LEE 132 - Medium Blue"
+            },
+            {
+              "from": 65,
+              "to": 69,
+              "label": "LEE 200 - Double CT Blue"
+            },
+            {
+              "from": 70,
+              "to": 74,
+              "label": "LEE 161 - Slate Blue"
+            },
+            {
+              "from": 75,
+              "to": 79,
+              "label": "LEE 201 - Full CT Blue"
+            },
+            {
+              "from": 80,
+              "to": 84,
+              "label": "LEE 202 - Half CT Blue"
+            },
+            {
+              "from": 85,
+              "to": 89,
+              "label": "LEE 117 - Steel Blue"
+            },
+            {
+              "from": 90,
+              "to": 94,
+              "label": "LEE 353 - Lighter Blue"
+            },
+            {
+              "from": 95,
+              "to": 99,
+              "label": "LEE 118 - Light Blue"
+            },
+            {
+              "from": 100,
+              "to": 104,
+              "label": "LEE 116 - Medium Blue Green"
+            },
+            {
+              "from": 105,
+              "to": 109,
+              "label": "LEE 124 - Dark Green"
+            },
+            {
+              "from": 110,
+              "to": 114,
+              "label": "LEE 139 - Primary Green"
+            },
+            {
+              "from": 115,
+              "to": 119,
+              "label": "LEE 089 - Moss Green"
+            },
+            {
+              "from": 120,
+              "to": 124,
+              "label": "LEE 122 - Fern Green"
+            },
+            {
+              "from": 125,
+              "to": 129,
+              "label": "LEE 738 - JAS Green"
+            },
+            {
+              "from": 130,
+              "to": 134,
+              "label": "LEE 088 - Lime Green"
+            },
+            {
+              "from": 135,
+              "to": 139,
+              "label": "LEE 100 - Spring Yellow"
+            },
+            {
+              "from": 140,
+              "to": 144,
+              "label": "LEE 104 - Deep Amber"
+            },
+            {
+              "from": 145,
+              "to": 149,
+              "label": "LEE 179 - Chrome Orange"
+            },
+            {
+              "from": 150,
+              "to": 154,
+              "label": "LEE 105 - Orange"
+            },
+            {
+              "from": 155,
+              "to": 159,
+              "label": "LEE 021 - Gold Amber"
+            },
+            {
+              "from": 160,
+              "to": 164,
+              "label": "LEE 778 - Millennium Gold"
+            },
+            {
+              "from": 165,
+              "to": 169,
+              "label": "LEE 135 - Deep Golden Amber"
+            },
+            {
+              "from": 170,
+              "to": 174,
+              "label": "LEE 164 - Flame Red"
+            },
+            {
+              "from": 175,
+              "to": 179,
+              "label": "Open"
+            },
+            {
+              "from": 180,
+              "to": 201,
+              "label": "Color wheel rotation: clockwise, fast → slow",
+              "proportional": true
+            },
+            {
+              "from": 202,
+              "to": 207,
+              "label": "Color wheel rotation: stop (stops wherever the color is)"
+            },
+            {
+              "from": 208,
+              "to": 229,
+              "label": "Color wheel rotation: counter-clockwise, slow → fast",
+              "proportional": true
+            },
+            {
+              "from": 230,
+              "to": 234,
+              "label": "Open"
+            },
+            {
+              "from": 235,
+              "to": 239,
+              "label": "Random color: fast"
+            },
+            {
+              "from": 240,
+              "to": 244,
+              "label": "Random color: medium"
+            },
+            {
+              "from": 245,
+              "to": 249,
+              "label": "Random color: slow"
+            },
+            {
+              "from": 250,
+              "to": 255,
+              "label": "Open"
+            }
+          ]
+        },
+        {
+          "offset": 10,
+          "name": "Beam red",
+          "group": "color",
+          "fineOf": null,
+          "home": 255
+        },
+        {
+          "offset": 11,
+          "name": "Beam green",
+          "group": "color",
+          "fineOf": null,
+          "home": 255
+        },
+        {
+          "offset": 12,
+          "name": "Beam blue",
+          "group": "color",
+          "fineOf": null,
+          "home": 255
+        },
+        {
+          "offset": 13,
+          "name": "Beam white",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 14,
+          "name": "Beam CTC (Color Temperature Control)",
+          "group": "color",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 19,
+              "label": "CTC disabled"
+            },
+            {
+              "from": 20,
+              "to": 255,
+              "label": "CTC 10 000K → 2 500K",
+              "proportional": true
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "ext",
+      "name": "EXT – Extended mode (25 ch)",
+      "footprint": 25,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Beam electronic shutter effect",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 22,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 19,
+              "label": "Shutter closed"
+            },
+            {
+              "from": 20,
+              "to": 24,
+              "label": "Shutter open"
+            },
+            {
+              "from": 25,
+              "to": 64,
+              "label": "Strobe 1 (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 65,
+              "to": 69,
+              "label": "Shutter open"
+            },
+            {
+              "from": 70,
+              "to": 84,
+              "label": "Strobe 2: opening pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 85,
+              "to": 89,
+              "label": "Shutter open"
+            },
+            {
+              "from": 90,
+              "to": 104,
+              "label": "Strobe 3: closing pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 105,
+              "to": 109,
+              "label": "Shutter open"
+            },
+            {
+              "from": 110,
+              "to": 124,
+              "label": "Strobe 4: random strobe (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 125,
+              "to": 129,
+              "label": "Shutter open"
+            },
+            {
+              "from": 130,
+              "to": 144,
+              "label": "Strobe 5: random opening pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 145,
+              "to": 149,
+              "label": "Shutter open"
+            },
+            {
+              "from": 150,
+              "to": 164,
+              "label": "Strobe 6: random closing pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 165,
+              "to": 169,
+              "label": "Shutter open"
+            },
+            {
+              "from": 170,
+              "to": 184,
+              "label": "Strobe 7: burst pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 185,
+              "to": 189,
+              "label": "Shutter open"
+            },
+            {
+              "from": 190,
+              "to": 204,
+              "label": "Strobe 8: random burst pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 205,
+              "to": 209,
+              "label": "Shutter open"
+            },
+            {
+              "from": 210,
+              "to": 224,
+              "label": "Strobe 9: sine wave (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 225,
+              "to": 229,
+              "label": "Shutter open"
+            },
+            {
+              "from": 230,
+              "to": 244,
+              "label": "Strobe 10: burst (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 245,
+              "to": 255,
+              "label": "Shutter open"
+            }
+          ]
+        },
+        {
+          "offset": 2,
+          "name": "Beam dimmer",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 3,
+          "name": "Zoom (wide → narrow)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 4,
+          "name": "Pan (0° - 540°)",
+          "group": "position",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 5,
+          "name": "Pan fine",
+          "group": "position",
+          "fineOf": 4,
+          "home": 0
+        },
+        {
+          "offset": 6,
+          "name": "Tilt (0° - 232°)",
+          "group": "position",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 7,
+          "name": "Tilt fine",
+          "group": "position",
+          "fineOf": 6,
+          "home": 0
+        },
+        {
+          "offset": 8,
+          "name": "Fixture control settings",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 9,
+              "label": "No function"
+            },
+            {
+              "from": 10,
+              "to": 14,
+              "label": "Reset entire fixture",
+              "danger": true
+            },
+            {
+              "from": 15,
+              "to": 39,
+              "label": "No function"
+            },
+            {
+              "from": 40,
+              "to": 44,
+              "label": "PTSP = NORM (menu override, persists after power cycle)",
+              "danger": true
+            },
+            {
+              "from": 45,
+              "to": 49,
+              "label": "PTSP = FAST (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 50,
+              "to": 54,
+              "label": "PTSP = SLOW (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 55,
+              "to": 59,
+              "label": "No function"
+            },
+            {
+              "from": 60,
+              "to": 64,
+              "label": "Fan mode FULL (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 65,
+              "to": 69,
+              "label": "No function"
+            },
+            {
+              "from": 70,
+              "to": 74,
+              "label": "Fan mode REGULATED (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 75,
+              "to": 89,
+              "label": "No function"
+            },
+            {
+              "from": 90,
+              "to": 94,
+              "label": "Calibrated color output mode COLOR CALIB = ON (persists)",
+              "hold": "3 s",
+              "danger": true
+            },
+            {
+              "from": 95,
+              "to": 99,
+              "label": "No function"
+            },
+            {
+              "from": 100,
+              "to": 104,
+              "label": "Raw color output mode COLOR CALIB = OFF (persists)",
+              "hold": "3 s",
+              "danger": true
+            },
+            {
+              "from": 105,
+              "to": 109,
+              "label": "No function"
+            },
+            {
+              "from": 110,
+              "to": 114,
+              "label": "Fast dimming, speed of changes unrestricted (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 115,
+              "to": 119,
+              "label": "No function"
+            },
+            {
+              "from": 120,
+              "to": 124,
+              "label": "Smooth dimming, speed of changes restricted slightly (menu override, persists)",
+              "danger": true
+            },
+            {
+              "from": 125,
+              "to": 249,
+              "label": "No function"
+            },
+            {
+              "from": 250,
+              "to": 255,
+              "label": "Illuminate display"
+            }
+          ]
+        },
+        {
+          "offset": 9,
+          "name": "Beam color wheel effect",
+          "group": "color",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 9,
+              "label": "Open. RGBW color mixing enabled"
+            },
+            {
+              "from": 10,
+              "to": 14,
+              "label": "LEE 790 - Moroccan pink"
+            },
+            {
+              "from": 15,
+              "to": 19,
+              "label": "LEE 157 - Pink"
+            },
+            {
+              "from": 20,
+              "to": 24,
+              "label": "LEE 332 - Special rose pink"
+            },
+            {
+              "from": 25,
+              "to": 29,
+              "label": "LEE 328 - Follies pink"
+            },
+            {
+              "from": 30,
+              "to": 34,
+              "label": "LEE 345 - Fuchsia pink"
+            },
+            {
+              "from": 35,
+              "to": 39,
+              "label": "LEE 194 - Surprise pink"
+            },
+            {
+              "from": 40,
+              "to": 44,
+              "label": "LEE 181 - Congo Blue"
+            },
+            {
+              "from": 45,
+              "to": 49,
+              "label": "LEE 071 - Tokyo Blue"
+            },
+            {
+              "from": 50,
+              "to": 54,
+              "label": "LEE 120 - Deep Blue"
+            },
+            {
+              "from": 55,
+              "to": 59,
+              "label": "LEE 079 - Just Blue"
+            },
+            {
+              "from": 60,
+              "to": 64,
+              "label": "LEE 132 - Medium Blue"
+            },
+            {
+              "from": 65,
+              "to": 69,
+              "label": "LEE 200 - Double CT Blue"
+            },
+            {
+              "from": 70,
+              "to": 74,
+              "label": "LEE 161 - Slate Blue"
+            },
+            {
+              "from": 75,
+              "to": 79,
+              "label": "LEE 201 - Full CT Blue"
+            },
+            {
+              "from": 80,
+              "to": 84,
+              "label": "LEE 202 - Half CT Blue"
+            },
+            {
+              "from": 85,
+              "to": 89,
+              "label": "LEE 117 - Steel Blue"
+            },
+            {
+              "from": 90,
+              "to": 94,
+              "label": "LEE 353 - Lighter Blue"
+            },
+            {
+              "from": 95,
+              "to": 99,
+              "label": "LEE 118 - Light Blue"
+            },
+            {
+              "from": 100,
+              "to": 104,
+              "label": "LEE 116 - Medium Blue Green"
+            },
+            {
+              "from": 105,
+              "to": 109,
+              "label": "LEE 124 - Dark Green"
+            },
+            {
+              "from": 110,
+              "to": 114,
+              "label": "LEE 139 - Primary Green"
+            },
+            {
+              "from": 115,
+              "to": 119,
+              "label": "LEE 089 - Moss Green"
+            },
+            {
+              "from": 120,
+              "to": 124,
+              "label": "LEE 122 - Fern Green"
+            },
+            {
+              "from": 125,
+              "to": 129,
+              "label": "LEE 738 - JAS Green"
+            },
+            {
+              "from": 130,
+              "to": 134,
+              "label": "LEE 088 - Lime Green"
+            },
+            {
+              "from": 135,
+              "to": 139,
+              "label": "LEE 100 - Spring Yellow"
+            },
+            {
+              "from": 140,
+              "to": 144,
+              "label": "LEE 104 - Deep Amber"
+            },
+            {
+              "from": 145,
+              "to": 149,
+              "label": "LEE 179 - Chrome Orange"
+            },
+            {
+              "from": 150,
+              "to": 154,
+              "label": "LEE 105 - Orange"
+            },
+            {
+              "from": 155,
+              "to": 159,
+              "label": "LEE 021 - Gold Amber"
+            },
+            {
+              "from": 160,
+              "to": 164,
+              "label": "LEE 778 - Millennium Gold"
+            },
+            {
+              "from": 165,
+              "to": 169,
+              "label": "LEE 135 - Deep Golden Amber"
+            },
+            {
+              "from": 170,
+              "to": 174,
+              "label": "LEE 164 - Flame Red"
+            },
+            {
+              "from": 175,
+              "to": 179,
+              "label": "Open"
+            },
+            {
+              "from": 180,
+              "to": 201,
+              "label": "Color wheel rotation: clockwise, fast → slow",
+              "proportional": true
+            },
+            {
+              "from": 202,
+              "to": 207,
+              "label": "Color wheel rotation: stop (stops wherever the color is)"
+            },
+            {
+              "from": 208,
+              "to": 229,
+              "label": "Color wheel rotation: counter-clockwise, slow → fast",
+              "proportional": true
+            },
+            {
+              "from": 230,
+              "to": 234,
+              "label": "Open"
+            },
+            {
+              "from": 235,
+              "to": 239,
+              "label": "Random color: fast"
+            },
+            {
+              "from": 240,
+              "to": 244,
+              "label": "Random color: medium"
+            },
+            {
+              "from": 245,
+              "to": 249,
+              "label": "Random color: slow"
+            },
+            {
+              "from": 250,
+              "to": 255,
+              "label": "Open"
+            }
+          ]
+        },
+        {
+          "offset": 10,
+          "name": "Beam red",
+          "group": "color",
+          "fineOf": null,
+          "home": 255
+        },
+        {
+          "offset": 11,
+          "name": "Beam green",
+          "group": "color",
+          "fineOf": null,
+          "home": 255
+        },
+        {
+          "offset": 12,
+          "name": "Beam blue",
+          "group": "color",
+          "fineOf": null,
+          "home": 255
+        },
+        {
+          "offset": 13,
+          "name": "Beam white",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 14,
+          "name": "Beam CTC (Color Temperature Control)",
+          "group": "color",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 19,
+              "label": "CTC disabled"
+            },
+            {
+              "from": 20,
+              "to": 255,
+              "label": "CTC 10 000K → 2 500K",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 15,
+          "name": "FX1 select",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 9,
+              "label": "Idle"
+            },
+            {
+              "from": 10,
+              "to": 12,
+              "label": "Aura Sync: Dimmer sync"
+            },
+            {
+              "from": 13,
+              "to": 15,
+              "label": "Aura Sync: Strobe sync"
+            },
+            {
+              "from": 16,
+              "to": 18,
+              "label": "Aura Sync: Dimmer + strobe sync"
+            },
+            {
+              "from": 19,
+              "to": 21,
+              "label": "Aura Sync: Aura color sync"
+            },
+            {
+              "from": 22,
+              "to": 24,
+              "label": "Aura Sync: Aura all sync"
+            },
+            {
+              "from": 25,
+              "to": 39,
+              "label": "Reserved"
+            },
+            {
+              "from": 40,
+              "to": 42,
+              "label": "Intensity FX: Aura strobe delay (adjust = trigger delay)"
+            },
+            {
+              "from": 43,
+              "to": 45,
+              "label": "Intensity FX: Strobe alternate single (adjust = speed)"
+            },
+            {
+              "from": 46,
+              "to": 48,
+              "label": "Intensity FX: Strobe alternate dual (adjust = speed)"
+            },
+            {
+              "from": 49,
+              "to": 51,
+              "label": "Intensity FX: Strobe alternate triple (adjust = speed)"
+            },
+            {
+              "from": 52,
+              "to": 54,
+              "label": "Intensity FX: 3-step strobe (adjust = speed)"
+            },
+            {
+              "from": 55,
+              "to": 60,
+              "label": "Reserved"
+            },
+            {
+              "from": 61,
+              "to": 63,
+              "label": "Intensity FX: Intensity random alternate (adjust = speed)"
+            },
+            {
+              "from": 64,
+              "to": 66,
+              "label": "Intensity FX: Aura ramp, Beam flash (adjust = speed)"
+            },
+            {
+              "from": 67,
+              "to": 69,
+              "label": "Intensity FX: Beam ramp, Aura flash (adjust = speed)"
+            },
+            {
+              "from": 70,
+              "to": 72,
+              "label": "Intensity FX: Intensity Aura, Beam ramp (adjust = speed)"
+            },
+            {
+              "from": 73,
+              "to": 75,
+              "label": "Intensity FX: Intensity Beam, Aura ramp (adjust = speed)"
+            },
+            {
+              "from": 76,
+              "to": 99,
+              "label": "Reserved"
+            },
+            {
+              "from": 100,
+              "to": 102,
+              "label": "Color FX: Aura color offset (adjust = color offset)"
+            },
+            {
+              "from": 103,
+              "to": 108,
+              "label": "Reserved"
+            },
+            {
+              "from": 109,
+              "to": 111,
+              "label": "Color FX: Hue shimmer (adjust = amount)"
+            },
+            {
+              "from": 112,
+              "to": 114,
+              "label": "Color FX: Saturation shimmer (adjust = amount)"
+            },
+            {
+              "from": 115,
+              "to": 126,
+              "label": "Reserved"
+            },
+            {
+              "from": 127,
+              "to": 129,
+              "label": "Color FX: Color strobe"
+            },
+            {
+              "from": 130,
+              "to": 132,
+              "label": "Color FX: Color offset strobe (adjust = color offset on strobe)"
+            },
+            {
+              "from": 133,
+              "to": 135,
+              "label": "Color FX: Aura color strobe"
+            },
+            {
+              "from": 136,
+              "to": 138,
+              "label": "Color FX: Aura color offset strobe (adjust = Aura color offset on strobe)"
+            },
+            {
+              "from": 139,
+              "to": 141,
+              "label": "Color FX: Color spikes (adjust = strength)"
+            },
+            {
+              "from": 142,
+              "to": 159,
+              "label": "Reserved"
+            },
+            {
+              "from": 160,
+              "to": 162,
+              "label": "Zoom FX: Color zoom ramp in (adjust = speed)"
+            },
+            {
+              "from": 163,
+              "to": 165,
+              "label": "Zoom FX: Color zoom ramp out (adjust = speed)"
+            },
+            {
+              "from": 166,
+              "to": 168,
+              "label": "Zoom FX: Color zoom fade in (adjust = speed)"
+            },
+            {
+              "from": 169,
+              "to": 171,
+              "label": "Zoom FX: Color zoom fade out (adjust = speed)"
+            },
+            {
+              "from": 172,
+              "to": 174,
+              "label": "Reserved"
+            },
+            {
+              "from": 175,
+              "to": 177,
+              "label": "Zoom FX: Zoom ramp up (adjust = speed)"
+            },
+            {
+              "from": 178,
+              "to": 180,
+              "label": "Zoom FX: Zoom ramp down (adjust = speed)"
+            },
+            {
+              "from": 181,
+              "to": 219,
+              "label": "Reserved"
+            },
+            {
+              "from": 220,
+              "to": 255,
+              "label": "Reserved"
+            }
+          ]
+        },
+        {
+          "offset": 16,
+          "name": "FX1 adjust, sync speed adjust",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 17,
+          "name": "FX2 select",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 9,
+              "label": "Idle"
+            },
+            {
+              "from": 10,
+              "to": 12,
+              "label": "Aura Sync: Dimmer sync"
+            },
+            {
+              "from": 13,
+              "to": 15,
+              "label": "Aura Sync: Strobe sync"
+            },
+            {
+              "from": 16,
+              "to": 18,
+              "label": "Aura Sync: Dimmer + strobe sync"
+            },
+            {
+              "from": 19,
+              "to": 21,
+              "label": "Aura Sync: Aura color sync"
+            },
+            {
+              "from": 22,
+              "to": 24,
+              "label": "Aura Sync: Aura all sync"
+            },
+            {
+              "from": 25,
+              "to": 39,
+              "label": "Reserved"
+            },
+            {
+              "from": 40,
+              "to": 42,
+              "label": "Intensity FX: Aura strobe delay (adjust = trigger delay)"
+            },
+            {
+              "from": 43,
+              "to": 45,
+              "label": "Intensity FX: Strobe alternate single (adjust = speed)"
+            },
+            {
+              "from": 46,
+              "to": 48,
+              "label": "Intensity FX: Strobe alternate dual (adjust = speed)"
+            },
+            {
+              "from": 49,
+              "to": 51,
+              "label": "Intensity FX: Strobe alternate triple (adjust = speed)"
+            },
+            {
+              "from": 52,
+              "to": 54,
+              "label": "Intensity FX: 3-step strobe (adjust = speed)"
+            },
+            {
+              "from": 55,
+              "to": 60,
+              "label": "Reserved"
+            },
+            {
+              "from": 61,
+              "to": 63,
+              "label": "Intensity FX: Intensity random alternate (adjust = speed)"
+            },
+            {
+              "from": 64,
+              "to": 66,
+              "label": "Intensity FX: Aura ramp, Beam flash (adjust = speed)"
+            },
+            {
+              "from": 67,
+              "to": 69,
+              "label": "Intensity FX: Beam ramp, Aura flash (adjust = speed)"
+            },
+            {
+              "from": 70,
+              "to": 72,
+              "label": "Intensity FX: Intensity Aura, Beam ramp (adjust = speed)"
+            },
+            {
+              "from": 73,
+              "to": 75,
+              "label": "Intensity FX: Intensity Beam, Aura ramp (adjust = speed)"
+            },
+            {
+              "from": 76,
+              "to": 99,
+              "label": "Reserved"
+            },
+            {
+              "from": 100,
+              "to": 102,
+              "label": "Color FX: Aura color offset (adjust = color offset)"
+            },
+            {
+              "from": 103,
+              "to": 108,
+              "label": "Reserved"
+            },
+            {
+              "from": 109,
+              "to": 111,
+              "label": "Color FX: Hue shimmer (adjust = amount)"
+            },
+            {
+              "from": 112,
+              "to": 114,
+              "label": "Color FX: Saturation shimmer (adjust = amount)"
+            },
+            {
+              "from": 115,
+              "to": 126,
+              "label": "Reserved"
+            },
+            {
+              "from": 127,
+              "to": 129,
+              "label": "Color FX: Color strobe"
+            },
+            {
+              "from": 130,
+              "to": 132,
+              "label": "Color FX: Color offset strobe (adjust = color offset on strobe)"
+            },
+            {
+              "from": 133,
+              "to": 135,
+              "label": "Color FX: Aura color strobe"
+            },
+            {
+              "from": 136,
+              "to": 138,
+              "label": "Color FX: Aura color offset strobe (adjust = Aura color offset on strobe)"
+            },
+            {
+              "from": 139,
+              "to": 141,
+              "label": "Color FX: Color spikes (adjust = strength)"
+            },
+            {
+              "from": 142,
+              "to": 159,
+              "label": "Reserved"
+            },
+            {
+              "from": 160,
+              "to": 162,
+              "label": "Zoom FX: Color zoom ramp in (adjust = speed)"
+            },
+            {
+              "from": 163,
+              "to": 165,
+              "label": "Zoom FX: Color zoom ramp out (adjust = speed)"
+            },
+            {
+              "from": 166,
+              "to": 168,
+              "label": "Zoom FX: Color zoom fade in (adjust = speed)"
+            },
+            {
+              "from": 169,
+              "to": 171,
+              "label": "Zoom FX: Color zoom fade out (adjust = speed)"
+            },
+            {
+              "from": 172,
+              "to": 174,
+              "label": "Reserved"
+            },
+            {
+              "from": 175,
+              "to": 177,
+              "label": "Zoom FX: Zoom ramp up (adjust = speed)"
+            },
+            {
+              "from": 178,
+              "to": 180,
+              "label": "Zoom FX: Zoom ramp down (adjust = speed)"
+            },
+            {
+              "from": 181,
+              "to": 219,
+              "label": "Reserved"
+            },
+            {
+              "from": 220,
+              "to": 255,
+              "label": "Reserved"
+            }
+          ]
+        },
+        {
+          "offset": 18,
+          "name": "FX2 adjust",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 19,
+          "name": "Sync (FX synchronization)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 49,
+              "label": "No sync (FX1/FX2 independent, ch16 & ch18 adjust each)"
+            },
+            {
+              "from": 50,
+              "to": 50,
+              "label": "Sync (FX1+FX2 in sync, ch16 = overall speed)"
+            },
+            {
+              "from": 51,
+              "to": 169,
+              "label": "Sync shift: FX2 delayed vs FX1, offset zero → maximum",
+              "proportional": true
+            },
+            {
+              "from": 170,
+              "to": 209,
+              "label": "Sync random (synced, cycle duration randomised)"
+            },
+            {
+              "from": 210,
+              "to": 255,
+              "label": "No sync, random (independent, cycle duration randomised)"
+            }
+          ]
+        },
+        {
+          "offset": 20,
+          "name": "Aura shutter and strobe effect",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 22,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 19,
+              "label": "Shutter closed"
+            },
+            {
+              "from": 20,
+              "to": 24,
+              "label": "Shutter open"
+            },
+            {
+              "from": 25,
+              "to": 64,
+              "label": "Strobe 1 (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 65,
+              "to": 69,
+              "label": "Shutter open"
+            },
+            {
+              "from": 70,
+              "to": 84,
+              "label": "Strobe 2: opening pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 85,
+              "to": 89,
+              "label": "Shutter open"
+            },
+            {
+              "from": 90,
+              "to": 104,
+              "label": "Strobe 3: closing pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 105,
+              "to": 109,
+              "label": "Shutter open"
+            },
+            {
+              "from": 110,
+              "to": 124,
+              "label": "Strobe 4: random strobe (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 125,
+              "to": 129,
+              "label": "Shutter open"
+            },
+            {
+              "from": 130,
+              "to": 144,
+              "label": "Strobe 5: random opening pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 145,
+              "to": 149,
+              "label": "Shutter open"
+            },
+            {
+              "from": 150,
+              "to": 164,
+              "label": "Strobe 6: random closing pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 165,
+              "to": 169,
+              "label": "Shutter open"
+            },
+            {
+              "from": 170,
+              "to": 184,
+              "label": "Strobe 7: burst pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 185,
+              "to": 189,
+              "label": "Shutter open"
+            },
+            {
+              "from": 190,
+              "to": 204,
+              "label": "Strobe 8: random burst pulse (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 205,
+              "to": 209,
+              "label": "Shutter open"
+            },
+            {
+              "from": 210,
+              "to": 224,
+              "label": "Strobe 9: sine wave (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 225,
+              "to": 229,
+              "label": "Shutter open"
+            },
+            {
+              "from": 230,
+              "to": 244,
+              "label": "Strobe 10: burst (fast → slow)",
+              "proportional": true
+            },
+            {
+              "from": 245,
+              "to": 255,
+              "label": "Shutter open"
+            }
+          ]
+        },
+        {
+          "offset": 21,
+          "name": "Aura dimmer",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 22,
+          "name": "Aura color wheel effect",
+          "group": "color",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 9,
+              "label": "Open. RGB color mixing enabled"
+            },
+            {
+              "from": 10,
+              "to": 14,
+              "label": "LEE 790 - Moroccan pink"
+            },
+            {
+              "from": 15,
+              "to": 19,
+              "label": "LEE 157 - Pink"
+            },
+            {
+              "from": 20,
+              "to": 24,
+              "label": "LEE 332 - Special rose pink"
+            },
+            {
+              "from": 25,
+              "to": 29,
+              "label": "LEE 328 - Follies pink"
+            },
+            {
+              "from": 30,
+              "to": 34,
+              "label": "LEE 345 - Fuchsia pink"
+            },
+            {
+              "from": 35,
+              "to": 39,
+              "label": "LEE 194 - Surprise pink"
+            },
+            {
+              "from": 40,
+              "to": 44,
+              "label": "LEE 181 - Congo Blue"
+            },
+            {
+              "from": 45,
+              "to": 49,
+              "label": "LEE 071 - Tokyo Blue"
+            },
+            {
+              "from": 50,
+              "to": 54,
+              "label": "LEE 120 - Deep Blue"
+            },
+            {
+              "from": 55,
+              "to": 59,
+              "label": "LEE 079 - Just Blue"
+            },
+            {
+              "from": 60,
+              "to": 64,
+              "label": "LEE 132 - Medium Blue"
+            },
+            {
+              "from": 65,
+              "to": 69,
+              "label": "LEE 200 - Double CT Blue"
+            },
+            {
+              "from": 70,
+              "to": 74,
+              "label": "LEE 161 - Slate Blue"
+            },
+            {
+              "from": 75,
+              "to": 79,
+              "label": "LEE 201 - Full CT Blue"
+            },
+            {
+              "from": 80,
+              "to": 84,
+              "label": "LEE 202 - Half CT Blue"
+            },
+            {
+              "from": 85,
+              "to": 89,
+              "label": "LEE 117 - Steel Blue"
+            },
+            {
+              "from": 90,
+              "to": 94,
+              "label": "LEE 353 - Lighter Blue"
+            },
+            {
+              "from": 95,
+              "to": 99,
+              "label": "LEE 118 - Light Blue"
+            },
+            {
+              "from": 100,
+              "to": 104,
+              "label": "LEE 116 - Medium Blue Green"
+            },
+            {
+              "from": 105,
+              "to": 109,
+              "label": "LEE 124 - Dark Green"
+            },
+            {
+              "from": 110,
+              "to": 114,
+              "label": "LEE 139 - Primary Green"
+            },
+            {
+              "from": 115,
+              "to": 119,
+              "label": "LEE 089 - Moss Green"
+            },
+            {
+              "from": 120,
+              "to": 124,
+              "label": "LEE 122 - Fern Green"
+            },
+            {
+              "from": 125,
+              "to": 129,
+              "label": "LEE 738 - JAS Green"
+            },
+            {
+              "from": 130,
+              "to": 134,
+              "label": "LEE 088 - Lime Green"
+            },
+            {
+              "from": 135,
+              "to": 139,
+              "label": "LEE 100 - Spring Yellow"
+            },
+            {
+              "from": 140,
+              "to": 144,
+              "label": "LEE 104 - Deep Amber"
+            },
+            {
+              "from": 145,
+              "to": 149,
+              "label": "LEE 179 - Chrome Orange"
+            },
+            {
+              "from": 150,
+              "to": 154,
+              "label": "LEE 105 - Orange"
+            },
+            {
+              "from": 155,
+              "to": 159,
+              "label": "LEE 021 - Gold Amber"
+            },
+            {
+              "from": 160,
+              "to": 164,
+              "label": "LEE 778 - Millennium Gold"
+            },
+            {
+              "from": 165,
+              "to": 169,
+              "label": "LEE 135 - Deep Golden Amber"
+            },
+            {
+              "from": 170,
+              "to": 174,
+              "label": "LEE 164 - Flame Red"
+            },
+            {
+              "from": 175,
+              "to": 179,
+              "label": "Open"
+            },
+            {
+              "from": 180,
+              "to": 201,
+              "label": "Color wheel rotation: clockwise, fast → slow",
+              "proportional": true
+            },
+            {
+              "from": 202,
+              "to": 207,
+              "label": "Color wheel rotation: stop (stops wherever the color is)"
+            },
+            {
+              "from": 208,
+              "to": 229,
+              "label": "Color wheel rotation: counter-clockwise, slow → fast",
+              "proportional": true
+            },
+            {
+              "from": 230,
+              "to": 234,
+              "label": "Open"
+            },
+            {
+              "from": 235,
+              "to": 239,
+              "label": "Random color: fast"
+            },
+            {
+              "from": 240,
+              "to": 244,
+              "label": "Random color: medium"
+            },
+            {
+              "from": 245,
+              "to": 249,
+              "label": "Random color: slow"
+            },
+            {
+              "from": 250,
+              "to": 255,
+              "label": "Open"
+            }
+          ]
+        },
+        {
+          "offset": 23,
+          "name": "Aura red",
+          "group": "color",
+          "fineOf": null,
+          "home": 255
+        },
+        {
+          "offset": 24,
+          "name": "Aura green",
+          "group": "color",
+          "fineOf": null,
+          "home": 255
+        },
+        {
+          "offset": 25,
+          "name": "Aura blue",
+          "group": "color",
+          "fineOf": null,
+          "home": 255
+        }
+      ]
+    }
+  ]
+}

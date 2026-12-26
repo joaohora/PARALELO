@@ -1,0 +1,1461 @@
+{
+  "id": "glp-impression-s500-profile",
+  "manufacturer": "GLP",
+  "model": "impression S500 Profile (HO/HC)",
+  "sources": [
+    {
+      "url": "https://glp.de/files/products/impression-s500-profile-product-data/GLP_impression_S500_Profile_DMX_Channel_Index_EN_Rev20250116-02.pdf",
+      "title": "GLP impression S500 Profile HO/HC DMX Channel Index",
+      "version": "Doc rev. 20250116-02 (January 2025), fixture software 0.4.3"
+    },
+    {
+      "url": "https://glp.de/files/products/impression-s500-profile-product-data/GLP_impression_S500_Profile_User_Manual_EN_Rev20250116-02.pdf",
+      "title": "GLP impression S500 Profile HO/HC User Manual",
+      "version": "Rev. 20250116-02, firmware 0.4.3"
+    }
+  ],
+  "notes": "The official DMX Channel Index (rev 20250116-02, firmware 0.4.3) defines ONE DMX mode only: 'Normal (Default)', 35 channels. The fixture's default info screen shows the firmware version and DMX mode on the top line and the channels in use below the DMX address; check firmware against 0.4.3 (newer firmware may add modes). sACN universe is set in menu Ethernet Config > sACN Universe (1..63999); Data In must be sACN. Homes: pan/tilt 128 (manual home 32768 16-bit), shutter 255 (open). The manual states CMY 'Default/Home value: 255' (= full saturation); here CMY home is 0 for a white beam. Zoom/focus 128 for test. Framing blade channels: odd blade channels (25,27,29,31) home 0 = blade out; even channels (26,28,30,32) home 128 = 0° blade tilt in PI mode (fixture default). In LR framing mode (set via menu or Control ch 162-164) the even channels become 'right side in', so 128 would put the right side 50% in — set them to 0 in LR mode. Gobo wheel 1 position (ch 11/12) is a 16-bit channel in the manual: 0-32767 index 0-360°, 32768-49151 rotation CW fast→slow, 49152 stop, 49153-65535 CCW slow→fast; coarse ranges here are those boundaries divided by 256 (coarse 192 with fine 0 = stop, coarse 192 with fine>0 = CCW slowest). Uncertainties / doc errors: Color wheel 226-255 is not listed in the manual (left without a range). The CTC table has typos (rows '6200 K 104-17', '6100 K 18-111', '4200 K 184-178', '4100 K 179-191'); they were corrected to the evident 4-step pattern 104-107, 108-111, 184-187, 188-191. The CTC note says the whole 32-255 range is a stepless fade 8000 K→2500 K, so Kelvin labels are approximate. Control channel: every command (except Idle) needs a 3 s hold; Reset pan/tilt 246-248, Reset head 249-251, Reset all 252-255; Hibernation On 210-212 turns the fixture to standby. FX1 selection: LED cluster effects; FX1 adjustment (ch 35) is FX1 speed slow→fast, home 0.",
+  "modes": [
+    {
+      "id": "normal",
+      "name": "Normal (Default) (35 ch)",
+      "footprint": 35,
+      "channels": [
+        {
+          "offset": 1,
+          "name": "Pan coarse",
+          "group": "position",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 2,
+          "name": "Pan fine",
+          "group": "position",
+          "fineOf": 1,
+          "home": 0
+        },
+        {
+          "offset": 3,
+          "name": "Tilt coarse",
+          "group": "position",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 4,
+          "name": "Tilt fine",
+          "group": "position",
+          "fineOf": 3,
+          "home": 0
+        },
+        {
+          "offset": 5,
+          "name": "Color Wheel",
+          "group": "color",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 3,
+              "label": "Open"
+            },
+            {
+              "from": 4,
+              "to": 7,
+              "label": "Color 01 – Congo blue (UV)"
+            },
+            {
+              "from": 8,
+              "to": 11,
+              "label": "Color 02 – Green"
+            },
+            {
+              "from": 12,
+              "to": 15,
+              "label": "Color 03 – Orange"
+            },
+            {
+              "from": 16,
+              "to": 19,
+              "label": "Color 04 – Magenta"
+            },
+            {
+              "from": 20,
+              "to": 23,
+              "label": "Color 05 – Blue"
+            },
+            {
+              "from": 24,
+              "to": 27,
+              "label": "Color 06 – CTC 1"
+            },
+            {
+              "from": 28,
+              "to": 31,
+              "label": "Color 07 – CTC 2"
+            },
+            {
+              "from": 32,
+              "to": 35,
+              "label": "Color 08 – CTC 3 (High CRI)"
+            },
+            {
+              "from": 36,
+              "to": 39,
+              "label": "Color 09 – Minus green"
+            },
+            {
+              "from": 40,
+              "to": 43,
+              "label": "Color 10 – Red"
+            },
+            {
+              "from": 44,
+              "to": 167,
+              "label": "Color wheel indexing 0–360°",
+              "proportional": true
+            },
+            {
+              "from": 168,
+              "to": 211,
+              "label": "Rotation CW fast→slow",
+              "proportional": true
+            },
+            {
+              "from": 212,
+              "to": 212,
+              "label": "Rotation stop"
+            },
+            {
+              "from": 213,
+              "to": 225,
+              "label": "Rotation CCW slow→fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 6,
+          "name": "Cyan",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 7,
+          "name": "Magenta",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 8,
+          "name": "Yellow",
+          "group": "color",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 9,
+          "name": "CTC",
+          "group": "color",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 31,
+              "label": "Open – White 6000 K"
+            },
+            {
+              "from": 32,
+              "to": 35,
+              "label": "8000 K"
+            },
+            {
+              "from": 36,
+              "to": 39,
+              "label": "7900 K"
+            },
+            {
+              "from": 40,
+              "to": 43,
+              "label": "7800 K"
+            },
+            {
+              "from": 44,
+              "to": 47,
+              "label": "7700 K"
+            },
+            {
+              "from": 48,
+              "to": 51,
+              "label": "7600 K"
+            },
+            {
+              "from": 52,
+              "to": 55,
+              "label": "7500 K"
+            },
+            {
+              "from": 56,
+              "to": 59,
+              "label": "7400 K"
+            },
+            {
+              "from": 60,
+              "to": 63,
+              "label": "7300 K"
+            },
+            {
+              "from": 64,
+              "to": 67,
+              "label": "7200 K"
+            },
+            {
+              "from": 68,
+              "to": 71,
+              "label": "7100 K"
+            },
+            {
+              "from": 72,
+              "to": 75,
+              "label": "7000 K"
+            },
+            {
+              "from": 76,
+              "to": 79,
+              "label": "6900 K"
+            },
+            {
+              "from": 80,
+              "to": 83,
+              "label": "6800 K"
+            },
+            {
+              "from": 84,
+              "to": 87,
+              "label": "6700 K"
+            },
+            {
+              "from": 88,
+              "to": 91,
+              "label": "6600 K"
+            },
+            {
+              "from": 92,
+              "to": 95,
+              "label": "6500 K"
+            },
+            {
+              "from": 96,
+              "to": 99,
+              "label": "6400 K"
+            },
+            {
+              "from": 100,
+              "to": 103,
+              "label": "6300 K"
+            },
+            {
+              "from": 104,
+              "to": 107,
+              "label": "6200 K"
+            },
+            {
+              "from": 108,
+              "to": 111,
+              "label": "6100 K"
+            },
+            {
+              "from": 112,
+              "to": 115,
+              "label": "6000 K"
+            },
+            {
+              "from": 116,
+              "to": 119,
+              "label": "5900 K"
+            },
+            {
+              "from": 120,
+              "to": 123,
+              "label": "5800 K"
+            },
+            {
+              "from": 124,
+              "to": 127,
+              "label": "5700 K"
+            },
+            {
+              "from": 128,
+              "to": 131,
+              "label": "5600 K"
+            },
+            {
+              "from": 132,
+              "to": 135,
+              "label": "5500 K"
+            },
+            {
+              "from": 136,
+              "to": 139,
+              "label": "5400 K"
+            },
+            {
+              "from": 140,
+              "to": 143,
+              "label": "5300 K"
+            },
+            {
+              "from": 144,
+              "to": 147,
+              "label": "5200 K"
+            },
+            {
+              "from": 148,
+              "to": 151,
+              "label": "5100 K"
+            },
+            {
+              "from": 152,
+              "to": 155,
+              "label": "5000 K"
+            },
+            {
+              "from": 156,
+              "to": 159,
+              "label": "4900 K"
+            },
+            {
+              "from": 160,
+              "to": 163,
+              "label": "4800 K"
+            },
+            {
+              "from": 164,
+              "to": 167,
+              "label": "4700 K"
+            },
+            {
+              "from": 168,
+              "to": 171,
+              "label": "4600 K"
+            },
+            {
+              "from": 172,
+              "to": 175,
+              "label": "4500 K"
+            },
+            {
+              "from": 176,
+              "to": 179,
+              "label": "4400 K"
+            },
+            {
+              "from": 180,
+              "to": 183,
+              "label": "4300 K"
+            },
+            {
+              "from": 184,
+              "to": 187,
+              "label": "4200 K"
+            },
+            {
+              "from": 188,
+              "to": 191,
+              "label": "4100 K"
+            },
+            {
+              "from": 192,
+              "to": 195,
+              "label": "4000 K"
+            },
+            {
+              "from": 196,
+              "to": 199,
+              "label": "3900 K"
+            },
+            {
+              "from": 200,
+              "to": 203,
+              "label": "3800 K"
+            },
+            {
+              "from": 204,
+              "to": 207,
+              "label": "3700 K"
+            },
+            {
+              "from": 208,
+              "to": 211,
+              "label": "3600 K"
+            },
+            {
+              "from": 212,
+              "to": 215,
+              "label": "3500 K"
+            },
+            {
+              "from": 216,
+              "to": 219,
+              "label": "3400 K"
+            },
+            {
+              "from": 220,
+              "to": 223,
+              "label": "3300 K"
+            },
+            {
+              "from": 224,
+              "to": 227,
+              "label": "3200 K"
+            },
+            {
+              "from": 228,
+              "to": 231,
+              "label": "3100 K"
+            },
+            {
+              "from": 232,
+              "to": 235,
+              "label": "3000 K"
+            },
+            {
+              "from": 236,
+              "to": 239,
+              "label": "2900 K"
+            },
+            {
+              "from": 240,
+              "to": 243,
+              "label": "2800 K"
+            },
+            {
+              "from": 244,
+              "to": 247,
+              "label": "2700 K"
+            },
+            {
+              "from": 248,
+              "to": 251,
+              "label": "2600 K"
+            },
+            {
+              "from": 252,
+              "to": 255,
+              "label": "2500 K"
+            }
+          ]
+        },
+        {
+          "offset": 10,
+          "name": "Gobo Wheel 1 / Gobo Select",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 15,
+              "label": "Open"
+            },
+            {
+              "from": 16,
+              "to": 31,
+              "label": "Gobo 01 – Crazy loops"
+            },
+            {
+              "from": 32,
+              "to": 47,
+              "label": "Gobo 02 – Block of lines"
+            },
+            {
+              "from": 48,
+              "to": 63,
+              "label": "Gobo 03 – Crossed lines"
+            },
+            {
+              "from": 64,
+              "to": 79,
+              "label": "Gobo 04 – Zigzag"
+            },
+            {
+              "from": 80,
+              "to": 95,
+              "label": "Gobo 05 – Ornament"
+            },
+            {
+              "from": 96,
+              "to": 111,
+              "label": "Gobo 06 – Zebra"
+            },
+            {
+              "from": 112,
+              "to": 127,
+              "label": "Gobo 07 – Bad painter"
+            },
+            {
+              "from": 128,
+              "to": 128,
+              "label": "Wheel rotation stop"
+            },
+            {
+              "from": 129,
+              "to": 191,
+              "label": "Wheel rotation CW fast→slow",
+              "proportional": true
+            },
+            {
+              "from": 192,
+              "to": 192,
+              "label": "Wheel rotation stop"
+            },
+            {
+              "from": 193,
+              "to": 255,
+              "label": "Wheel rotation CCW slow→fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 11,
+          "name": "Gobo wheel 1 / Position coarse",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 127,
+              "label": "Gobo index 0–360° (16-bit 0–32767)",
+              "proportional": true
+            },
+            {
+              "from": 128,
+              "to": 191,
+              "label": "Gobo rotation CW fast→slow (16-bit 32768–49151)",
+              "proportional": true
+            },
+            {
+              "from": 192,
+              "to": 192,
+              "label": "Rotation stop at current position (16-bit 49152, fine 0)"
+            },
+            {
+              "from": 193,
+              "to": 255,
+              "label": "Gobo rotation CCW slow→fast (16-bit 49153–65535)",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 12,
+          "name": "Gobo wheel 1 / Position fine",
+          "group": "beam",
+          "fineOf": 11,
+          "home": 0
+        },
+        {
+          "offset": 13,
+          "name": "Gobo wheel 2 (fixed gobos) / Gobo Select",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 7,
+              "label": "Open"
+            },
+            {
+              "from": 8,
+              "to": 15,
+              "label": "Gobo 01 – Dots in square"
+            },
+            {
+              "from": 16,
+              "to": 23,
+              "label": "Gobo 02 – Three thirds line"
+            },
+            {
+              "from": 24,
+              "to": 31,
+              "label": "Gobo 03 – Ants"
+            },
+            {
+              "from": 32,
+              "to": 39,
+              "label": "Gobo 04 – Big dots"
+            },
+            {
+              "from": 40,
+              "to": 47,
+              "label": "Gobo 05 – Wave lines"
+            },
+            {
+              "from": 48,
+              "to": 55,
+              "label": "Gobo 06 – Three thirds circle"
+            },
+            {
+              "from": 56,
+              "to": 63,
+              "label": "Gobo 07 – Mosaic window"
+            },
+            {
+              "from": 64,
+              "to": 71,
+              "label": "Gobo 08 – Daisy flower"
+            },
+            {
+              "from": 72,
+              "to": 79,
+              "label": "Gobo 09 – Hairy"
+            },
+            {
+              "from": 80,
+              "to": 87,
+              "label": "Gobo 10 – Random blocks"
+            },
+            {
+              "from": 88,
+              "to": 127,
+              "label": "No function"
+            },
+            {
+              "from": 128,
+              "to": 128,
+              "label": "Wheel rotation stop"
+            },
+            {
+              "from": 129,
+              "to": 191,
+              "label": "Wheel rotation CW fast→slow",
+              "proportional": true
+            },
+            {
+              "from": 192,
+              "to": 192,
+              "label": "Wheel rotation stop"
+            },
+            {
+              "from": 193,
+              "to": 255,
+              "label": "Wheel rotation CCW slow→fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 14,
+          "name": "Shutter",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 255,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 15,
+              "label": "Closed (blackout)"
+            },
+            {
+              "from": 16,
+              "to": 47,
+              "label": "Strobe random slow→fast",
+              "proportional": true
+            },
+            {
+              "from": 48,
+              "to": 79,
+              "label": "Pulse open slow→fast",
+              "proportional": true
+            },
+            {
+              "from": 80,
+              "to": 111,
+              "label": "Pulse close slow→fast",
+              "proportional": true
+            },
+            {
+              "from": 112,
+              "to": 143,
+              "label": "Pulse slow→fast",
+              "proportional": true
+            },
+            {
+              "from": 144,
+              "to": 199,
+              "label": "Strobe with b/o pause 5–0.1 s",
+              "proportional": true
+            },
+            {
+              "from": 200,
+              "to": 239,
+              "label": "Strobe 1–10 Hz",
+              "proportional": true
+            },
+            {
+              "from": 240,
+              "to": 255,
+              "label": "Open"
+            }
+          ]
+        },
+        {
+          "offset": 15,
+          "name": "Intensity coarse",
+          "group": "intensity",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 16,
+          "name": "Intensity fine",
+          "group": "intensity",
+          "fineOf": 15,
+          "home": 0
+        },
+        {
+          "offset": 17,
+          "name": "Focus coarse",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 18,
+          "name": "Focus fine",
+          "group": "beam",
+          "fineOf": 17,
+          "home": 0
+        },
+        {
+          "offset": 19,
+          "name": "Zoom",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 20,
+          "name": "Frost",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 3,
+              "label": "Off (open)"
+            },
+            {
+              "from": 4,
+              "to": 127,
+              "label": "Frost light 0–100%",
+              "proportional": true
+            },
+            {
+              "from": 128,
+              "to": 255,
+              "label": "Frost medium 0–100%",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 21,
+          "name": "Prism",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 7,
+              "label": "Off – no prism"
+            },
+            {
+              "from": 8,
+              "to": 130,
+              "label": "Prism rotation CW fast→slow",
+              "proportional": true
+            },
+            {
+              "from": 131,
+              "to": 131,
+              "label": "Prism rotation stop"
+            },
+            {
+              "from": 132,
+              "to": 255,
+              "label": "Prism rotation CCW slow→fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 22,
+          "name": "Effect Wheel Position",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 0,
+              "label": "Off (open)"
+            },
+            {
+              "from": 1,
+              "to": 255,
+              "label": "Effect wheel out > in > tilt 0–90°",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 23,
+          "name": "Effect Wheel Rotation",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 0,
+              "label": "Rotation stop"
+            },
+            {
+              "from": 1,
+              "to": 127,
+              "label": "Rotation CW fast→slow",
+              "proportional": true
+            },
+            {
+              "from": 128,
+              "to": 128,
+              "label": "Rotation stop"
+            },
+            {
+              "from": 129,
+              "to": 255,
+              "label": "Rotation CCW slow→fast",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 24,
+          "name": "Framing Module Position (Index)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 127,
+              "label": "CW indexing -45°→0°",
+              "proportional": true
+            },
+            {
+              "from": 128,
+              "to": 128,
+              "label": "Center 0°"
+            },
+            {
+              "from": 129,
+              "to": 255,
+              "label": "CCW indexing 0°→+45°",
+              "proportional": true
+            }
+          ]
+        },
+        {
+          "offset": 25,
+          "name": "Framing Blade 1 (PI: Position / LR: Left)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 26,
+          "name": "Framing Blade 1 (PI: Index / LR: Right)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 27,
+          "name": "Framing Blade 2 (PI: Position / LR: Left)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 28,
+          "name": "Framing Blade 2 (PI: Index / LR: Right)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 29,
+          "name": "Framing Blade 3 (PI: Position / LR: Left)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 30,
+          "name": "Framing Blade 3 (PI: Index / LR: Right)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 31,
+          "name": "Framing Blade 4 (PI: Position / LR: Left)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 0
+        },
+        {
+          "offset": 32,
+          "name": "Framing Blade 4 (PI: Index / LR: Right)",
+          "group": "beam",
+          "fineOf": null,
+          "home": 128
+        },
+        {
+          "offset": 33,
+          "name": "Control / Special",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 8,
+              "label": "Idle"
+            },
+            {
+              "from": 9,
+              "to": 11,
+              "label": "No function"
+            },
+            {
+              "from": 12,
+              "to": 14,
+              "label": "iQ.Service Connect ON",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 15,
+              "to": 26,
+              "label": "No function"
+            },
+            {
+              "from": 27,
+              "to": 29,
+              "label": "Performance: Fast",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 30,
+              "to": 32,
+              "label": "Performance: Normal (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 33,
+              "to": 35,
+              "label": "Performance: Smooth",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 36,
+              "to": 38,
+              "label": "No function"
+            },
+            {
+              "from": 39,
+              "to": 41,
+              "label": "Dimmer curve: Soft (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 42,
+              "to": 44,
+              "label": "Dimmer curve: Linear",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 45,
+              "to": 47,
+              "label": "Dimmer curve: S-Curve",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 48,
+              "to": 53,
+              "label": "No function"
+            },
+            {
+              "from": 54,
+              "to": 56,
+              "label": "Display mode: Off",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 57,
+              "to": 59,
+              "label": "Display mode: Auto (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 60,
+              "to": 62,
+              "label": "Display mode: On",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 63,
+              "to": 65,
+              "label": "Display orientation: Normal",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 66,
+              "to": 68,
+              "label": "Display orientation: Flip",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 69,
+              "to": 71,
+              "label": "Display orientation: Auto",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 72,
+              "to": 74,
+              "label": "No-signal: Blackout",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 75,
+              "to": 77,
+              "label": "No-signal: Hold (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 78,
+              "to": 80,
+              "label": "No-signal: Scene",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 81,
+              "to": 83,
+              "label": "No-signal: Capture DMX values",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 84,
+              "to": 86,
+              "label": "No function"
+            },
+            {
+              "from": 87,
+              "to": 89,
+              "label": "Fan mode: Regulated (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 90,
+              "to": 92,
+              "label": "Fan mode: High",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 93,
+              "to": 95,
+              "label": "Fan mode: Medium",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 96,
+              "to": 98,
+              "label": "Fan mode: Low",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 99,
+              "to": 101,
+              "label": "Fan mode: Minimum",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 102,
+              "to": 104,
+              "label": "No function"
+            },
+            {
+              "from": 105,
+              "to": 107,
+              "label": "Position feedback: Off",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 108,
+              "to": 110,
+              "label": "Position feedback: On (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 111,
+              "to": 113,
+              "label": "Effect shortway: Off",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 114,
+              "to": 116,
+              "label": "Effect shortway: On (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 117,
+              "to": 119,
+              "label": "Tilt invert: Off (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 120,
+              "to": 122,
+              "label": "Tilt invert: On",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 123,
+              "to": 125,
+              "label": "Pan invert: Off (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 126,
+              "to": 128,
+              "label": "Pan invert: On",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 129,
+              "to": 131,
+              "label": "Zoom invert: Off (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 132,
+              "to": 134,
+              "label": "Zoom invert: On",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 135,
+              "to": 140,
+              "label": "No function"
+            },
+            {
+              "from": 141,
+              "to": 143,
+              "label": "Focus tracking: Off",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 144,
+              "to": 146,
+              "label": "Focus tracking: Near",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 147,
+              "to": 149,
+              "label": "Focus tracking: Medium (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 150,
+              "to": 152,
+              "label": "Focus tracking: Far",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 153,
+              "to": 158,
+              "label": "No function"
+            },
+            {
+              "from": 159,
+              "to": 161,
+              "label": "Framing control: PI mode (position/index) (default)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 162,
+              "to": 164,
+              "label": "Framing control: LR mode (left/right)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 165,
+              "to": 191,
+              "label": "No function"
+            },
+            {
+              "from": 192,
+              "to": 194,
+              "label": "PWM: Low (L)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 195,
+              "to": 197,
+              "label": "PWM: Optimal (O)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 198,
+              "to": 200,
+              "label": "PWM: High 1 (H1)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 201,
+              "to": 203,
+              "label": "PWM: High 2 (H2)",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 204,
+              "to": 209,
+              "label": "No function"
+            },
+            {
+              "from": 210,
+              "to": 212,
+              "label": "Hibernation: On",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 213,
+              "to": 215,
+              "label": "Hibernation: Off",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 216,
+              "to": 218,
+              "label": "No function"
+            },
+            {
+              "from": 219,
+              "to": 221,
+              "label": "Save setting: Preset 1",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 222,
+              "to": 224,
+              "label": "Save setting: Preset 2",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 225,
+              "to": 227,
+              "label": "Save setting: Preset 3",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 228,
+              "to": 230,
+              "label": "No function"
+            },
+            {
+              "from": 231,
+              "to": 233,
+              "label": "Load settings: Default",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 234,
+              "to": 236,
+              "label": "Load setting: Preset 1",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 237,
+              "to": 239,
+              "label": "Load setting: Preset 2",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 240,
+              "to": 242,
+              "label": "Load setting: Preset 3",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 243,
+              "to": 245,
+              "label": "No function"
+            },
+            {
+              "from": 246,
+              "to": 248,
+              "label": "Reset pan/tilt",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 249,
+              "to": 251,
+              "label": "Reset head",
+              "danger": true,
+              "hold": "3 s"
+            },
+            {
+              "from": 252,
+              "to": 255,
+              "label": "Reset all",
+              "danger": true,
+              "hold": "3 s"
+            }
+          ]
+        },
+        {
+          "offset": 34,
+          "name": "FX1 selection",
+          "group": "control",
+          "fineOf": null,
+          "home": 0,
+          "ranges": [
+            {
+              "from": 0,
+              "to": 10,
+              "label": "Off"
+            },
+            {
+              "from": 11,
+              "to": 14,
+              "label": "LED cluster FX 01 Chaser"
+            },
+            {
+              "from": 15,
+              "to": 18,
+              "label": "LED cluster FX 01 Crossfade"
+            },
+            {
+              "from": 19,
+              "to": 22,
+              "label": "LED cluster FX 02 Chaser"
+            },
+            {
+              "from": 23,
+              "to": 26,
+              "label": "LED cluster FX 02 Crossfade"
+            },
+            {
+              "from": 27,
+              "to": 30,
+              "label": "LED cluster FX 03 Chaser"
+            },
+            {
+              "from": 31,
+              "to": 34,
+              "label": "LED cluster FX 03 Crossfade"
+            },
+            {
+              "from": 35,
+              "to": 38,
+              "label": "LED cluster FX 04 Chaser random"
+            },
+            {
+              "from": 39,
+              "to": 42,
+              "label": "LED cluster FX 04 Crossfade random"
+            },
+            {
+              "from": 43,
+              "to": 255,
+              "label": "No function"
+            }
+          ]
+        },
+        {
+          "offset": 35,
+          "name": "FX1 adjustment (FX1 speed slow→fast)",
+          "group": "control",
+          "fineOf": null,
+          "home": 0
+        }
+      ]
+    }
+  ]
+}
