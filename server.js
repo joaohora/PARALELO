@@ -99,18 +99,49 @@ const preserveBase = new Map(); // universe -> {channel:value} (snapshot)
 const preserveActiveCount = new Map(); // universe -> nº de cenas preserve activas
 const activeSceneIds = new Set();
 const sceneLevels = new Map(); // sceneId -> nível 0-1 (fader "premir e segurar")
-const liveState = new Map(); // universe -> {channel:value} (última leitura externa)
-const liveStateSeenAt = new Map(); // universe -> timestamp do último pacote externo recebido
+// Estado externo POR FONTE: universe -> Map<cid, {name, priority, data, len, seenAt}>.
+// Antes guardava-se um único estado por universo, que cada pacote de
+// qualquer fonte sobrescrevia — com duas fontes no mesmo universo (consola
+// principal + backup, fontes com prioridades diferentes, uma fonte a enviar
+// zeros...) os valores saltavam de pacote para pacote e a captura nunca
+// estabilizava. Agora faz-se o merge como um receptor sACN a sério: ganha a
+// prioridade mais alta; entre fontes com a mesma prioridade, HTP.
+const liveSources = new Map();
 const LIVE_STATE_STALE_MS = 3000; // sem pacotes há mais tempo que isto = fonte desapareceu, não é "ao vivo"
 const subscribedUniverses = new Set();
+
+// Merge das fontes externas vivas de um universo: {canal: valor} com TODOS os
+// canais transmitidos (incluindo zeros), ou null se nenhuma fonte está viva.
+function liveMerged(universe) {
+  const sources = liveSources.get(universe);
+  if (!sources || !sources.size) return null;
+  const now = Date.now();
+  let top = -1;
+  const alive = [];
+  for (const [cid, src] of sources) {
+    if (now - src.seenAt > LIVE_STATE_STALE_MS) { sources.delete(cid); continue; }
+    alive.push(src);
+    if (src.priority > top) top = src.priority;
+  }
+  if (!alive.length) return null;
+  const out = {};
+  for (const src of alive) {
+    if (src.priority !== top) continue;
+    for (let i = 0; i < src.len; i++) {
+      const ch = i + 1;
+      const v = src.data[i];
+      if (out[ch] === undefined || v > out[ch]) out[ch] = v;
+    }
+  }
+  return out;
+}
 
 // Estado externo actual de um universo, ou {} se a fonte parou de emitir
 // (nenhum pacote recebido há mais de LIVE_STATE_STALE_MS) — evita "canais
 // fantasma" que ficavam presos com o último valor visto para sempre.
 function getLiveState(universe) {
-  const seenAt = liveStateSeenAt.get(universe);
-  if (!seenAt || Date.now() - seenAt > LIVE_STATE_STALE_MS) return {};
-  const raw = liveState.get(universe) || {};
+  const raw = liveMerged(universe);
+  if (!raw) return {};
   // Um canal a 0 tem exactamente o mesmo efeito que um canal ausente (o
   // envio final trata os dois da mesma forma) — filtrar aqui mantém as
   // fotografias (preservar canais, identificar, captura) leves e legíveis
@@ -162,9 +193,20 @@ function createReceiver() {
   receiver.on('packet', (pkt) => {
     if (pkt.sourceName === config.device.sourceName) return; // ignora o nosso próprio tráfego
     const u = pkt.universe;
-    liveStateSeenAt.set(u, Date.now());
-    if (!liveState.has(u)) liveState.set(u, {});
-    const store = liveState.get(u);
+    const cid = pkt.cid ? pkt.cid.toString('hex') : pkt.sourceName;
+    if (!liveSources.has(u)) liveSources.set(u, new Map());
+    const sources = liveSources.get(u);
+    // Opções E1.31: 0x80 = Preview (não é para palco), 0x40 = Stream terminated.
+    if (pkt.options & 0x40) { sources.delete(cid); return; }
+    if (pkt.options & 0x80) return;
+    let src = sources.get(cid);
+    if (!src) {
+      src = { name: pkt.sourceName, priority: 100, data: new Uint8Array(512), len: 0, seenAt: 0 };
+      sources.set(cid, src);
+    }
+    src.priority = pkt.priority;
+    src.seenAt = Date.now();
+    const store = src.data;
 
     // pkt.payload (a versão "conveniente" da biblioteca) corta em silêncio
     // qualquer canal a 0 — não dá para distinguir "voltou a 0" de "nunca
@@ -175,14 +217,20 @@ function createReceiver() {
     // zero apagar o valor antigo em vez de o deixar preso para sempre.
     const buf = pkt.payloadAsBuffer;
     if (buf) {
-      for (let i = 0; i < buf.length && i < 512; i++) {
-        store[i + 1] = buf[i];
-      }
+      const n = Math.min(buf.length, 512);
+      for (let i = 0; i < n; i++) store[i] = buf[i];
+      src.len = n;
     } else {
       const payload = pkt.payload;
+      store.fill(0);
+      let n = 0;
       for (const ch of Object.keys(payload)) {
-        store[ch] = Math.max(0, Math.min(255, Math.round(payload[ch] * 2.55)));
+        const idx = Number(ch) - 1;
+        if (idx < 0 || idx >= 512) continue;
+        store[idx] = Math.max(0, Math.min(255, Math.round(payload[ch] * 2.55)));
+        if (idx + 1 > n) n = idx + 1;
       }
+      src.len = n;
     }
   });
   receiver.on('error', (err) => console.error('Receiver sACN:', err.message));
@@ -218,10 +266,8 @@ function resetNetwork() {
 // ficar preso no valor antigo). Enquanto a fonte externa emite, vai
 // actualizando testBase; se parar, fica-se com os últimos valores vistos.
 function testLiveBase(universe) {
-  const seenAt = liveStateSeenAt.get(universe);
-  if (seenAt && Date.now() - seenAt <= LIVE_STATE_STALE_MS) {
-    testBase.set(universe, { ...(liveState.get(universe) || {}) });
-  }
+  const merged = liveMerged(universe);
+  if (merged) testBase.set(universe, merged);
   return testBase.get(universe) || {};
 }
 
@@ -1272,11 +1318,19 @@ app.get('/api/live', async (req, res) => {
   if (firstSubscribe.length) await new Promise((r) => setTimeout(r, 350));
 
   const result = {};
+  const sources = {};
   for (const u of universes) {
-    const st = getLiveState(u); // já só traz canais > 0
+    const st = getLiveState(u); // já só traz canais > 0 (merge prioridade + HTP)
     if (Object.keys(st).length) result[u] = st;
+    const srcs = liveSources.get(u);
+    if (srcs && srcs.size) {
+      const top = Math.max(...[...srcs.values()].map((s) => s.priority));
+      sources[u] = [...srcs.values()]
+        .map((s) => ({ name: s.name, priority: s.priority, active: s.priority === top }))
+        .sort((a, b) => b.priority - a.priority || a.name.localeCompare(b.name));
+    }
   }
-  res.json({ universes: result });
+  res.json({ universes: result, sources });
 });
 
 // ---------------------------------------------------------------------------

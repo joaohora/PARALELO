@@ -645,6 +645,7 @@ function buildChannelRow(universeKey, chKey, value) {
 // vai buscar de novo a cada segundo até fechares o cenário ou importares.
 
 let captureRefreshTimer = null;
+let lastCaptureSig = '';
 const captureSelections = new Map(); // "u:ch" -> boolean (mantém a tua escolha entre actualizações)
 
 function stopCaptureAutoRefresh() {
@@ -663,7 +664,12 @@ async function refreshCapturePanel() {
   if (extraInput.value) extras.add(Number(extraInput.value));
   try {
     const res = await api.get(`/api/live?extra=${[...extras].join(',')}`);
-    renderCapturePanel(res.universes);
+    // Só redesenha se algo mudou — evita o painel a "piscar" e não perde o
+    // hover/foco nos botões a cada segundo.
+    const sig = JSON.stringify([res.universes, res.sources]);
+    if (sig === lastCaptureSig) return;
+    lastCaptureSig = sig;
+    renderCapturePanel(res.universes, res.sources || {});
   } catch (e) { /* falha isolada — a próxima ronda tenta outra vez */ }
 }
 
@@ -672,6 +678,7 @@ document.getElementById('scene-capture').addEventListener('click', () => {
   if (captureRefreshTimer) { stopCaptureAutoRefresh(); return; } // 2º clique pára
 
   captureSelections.clear();
+  lastCaptureSig = '';
   const btn = document.getElementById('scene-capture');
   btn.textContent = '● A vigiar ao vivo… (clica para parar)';
   btn.classList.add('capture-live-active');
@@ -679,9 +686,16 @@ document.getElementById('scene-capture').addEventListener('click', () => {
   captureRefreshTimer = setInterval(refreshCapturePanel, 1000);
 });
 
-function renderCapturePanel(universes) {
+function renderCapturePanel(universes, sources = {}) {
   const container = document.getElementById('scene-capture-panel');
   const universeKeys = Object.keys(universes).sort((a, b) => Number(a) - Number(b));
+  const sourcesHtml = (u) => {
+    const list = sources[u] || [];
+    if (!list.length) return '';
+    return `<span class="capture-sources">` + list.map((s) =>
+      `<span class="capture-source${s.active ? '' : ' capture-source--idle'}" title="${s.active ? 'Em uso (prioridade mais alta)' : 'Ignorada: há uma fonte com prioridade mais alta'}">${escapeHtml(s.name || '?')} · P${s.priority}</span>`
+    ).join('') + `</span>`;
+  };
 
   if (!universeKeys.length) {
     container.innerHTML = '<p class="capture-empty">Nenhum canal activo detectado ainda — a continuar a vigiar…</p>';
@@ -694,7 +708,7 @@ function renderCapturePanel(universes) {
   universeKeys.forEach((u) => {
     const group = document.createElement('div');
     group.className = 'capture-universe-group';
-    group.innerHTML = `<div class="capture-universe-title">Universo ${u}</div>`;
+    group.innerHTML = `<div class="capture-universe-title">Universo ${u}${sourcesHtml(u)}</div>`;
     const list = document.createElement('div');
     list.className = 'capture-list';
     Object.entries(universes[u])

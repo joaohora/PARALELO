@@ -1026,7 +1026,20 @@ button.solo-btn.soloing {
   letter-spacing: 0.08em;
   color: var(--text-dim);
   margin-bottom: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
 }
+.capture-sources { display: inline-flex; flex-wrap: wrap; gap: 4px; text-transform: none; letter-spacing: 0; }
+.capture-source {
+  font-size: 0.68rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  border: 1px solid var(--accent);
+  color: var(--accent);
+}
+.capture-source--idle { border-color: var(--border, #444); color: var(--text-dim); text-decoration: line-through; }
 
 .capture-panel .capture-list { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0; }
 
